@@ -38,6 +38,7 @@ jobs:
           python3 src/build_sentinel.py
           python3 src/build_privileged_access.py
           python3 src/build_expiry.py
+          python3 src/build_internet_exposure.py
           python3 src/build_availability.py
           python3 src/build_finops_hubs.py
           python3 src/build_policy_compliance.py
@@ -70,6 +71,7 @@ jobs:
             echo "    python src/build_sentinel.py"
             echo "    python src/build_privileged_access.py"
             echo "    python src/build_expiry.py"
+            echo "    python src/build_internet_exposure.py"
             echo "    python src/build_availability.py"
             echo "    python src/build_finops_hubs.py"
             echo "    python src/build_policy_compliance.py"
