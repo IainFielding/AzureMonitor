@@ -7,7 +7,7 @@ There are two kinds of workbook:
 
 - **Dashboards** show the state of the whole estate, for routine checks. These are *Platform health*,
   *Backup & Recovery*, *Azure VMware Solution*, *Microsoft Sentinel operations*, *Privileged access* and
-  *Expiry and renewals*, *FinOps hubs*, *Azure Policy compliance*, *Public IP addresses*, *Azure Bastion*, *Azure Firewall*, *DNS*,
+  *Expiry and renewals*, *Internet exposure*, *FinOps hubs*, *Azure Policy compliance*, *Public IP addresses*, *Azure Bastion*, *Azure Firewall*, *DNS*,
   *Cloud Center of Excellence* and *Well-Architected Framework*. The *Monthly availability report* is a dashboard laid out to print, for service reviews.
 - **Troubleshooters** each answer one question. You type in what you know (an IP, a name, a user, a correlation
   id) and they work out the rest. They are for tickets and incidents.
@@ -24,6 +24,7 @@ Each workbook has a reference page in [docs/](docs/README.md) listing every tab 
 | [Microsoft Sentinel operations](workbook/sentinel.workbook.json) | Dashboard | Is Sentinel collecting what it should, are its detections and automation running, is the incident queue being worked, what does it cost, and is Purview data arriving? | The team that runs Sentinel, SOC leads |
 | [Privileged access](workbook/privileged-access.workbook.json) | Dashboard | Who is using privileged access, were the activations properly approved, what was granted outside PIM, and do admins sign in safely? | Identity and security owners, auditors |
 | [Expiry and renewals](workbook/expiry.workbook.json) | Dashboard | What expires or retires in the next 90 days: certificates, Key Vault objects, storage keys, AVD registration tokens, policy exemptions, service retirements, planned maintenance, reservations and savings plans? | Platform operations, FinOps |
+| [Internet exposure: CVE-2026-142748](workbook/internet-exposure.workbook.json) | Dashboard | Which Application Gateways, Front Doors and API Management instances face the internet, does each WAF have the CVE-2026-142748 custom rule in Prevention mode, what else has a public IP address, and has anyone tried the attack? | Security owners, network team, incident response |
 | [FinOps hubs](workbook/finops-hubs.workbook.json) | Dashboard | Are the FinOps hubs (FinOps toolkit v15) healthy and up to date, are the Cost Management exports landing, are the Data Factory pipelines and triggers running, and is Azure Data Explorer ingesting and holding current data? | FinOps team, platform operations |
 | [Azure Policy compliance](workbook/policy-compliance.workbook.json) | Dashboard | How compliant is the estate with Azure Policy, what is exposed to the internet, which exemptions are expiring, how do we score against our regulatory initiatives, and what can be remediated automatically? | Governance and security owners, auditors |
 | [Public IP addresses](workbook/public-ip.workbook.json) | Dashboard | What uses each public IP and prefix, which are paid for but unused, on the retired Basic SKU or pinned to one zone, are they covered by DDoS Protection, what traffic do they carry, who changed them, and whose is this address? | Network team, security owners, FinOps |
@@ -499,6 +500,29 @@ at the top filter every log panel.
 
 The *Windows DNS servers* tab needs the DNS server's query events (analytical log, event IDs 256 to 262), from Sentinel's *Windows DNS Events via AMA* connector (`ASimDnsActivityLogs`) or `Microsoft-Windows-DNSServer` events in `Event` or `WindowsEvent`. The DNS Server event log records server and zone changes, not lookups. `DnsEvents` (DNS Analytics) has lookups but nothing on forwarding, so set *Internal suffixes* to split those.
 
+## Internet exposure workbook
+
+**What could CVE-2026-142748 reach, and is the WAF mitigation in place?**
+[workbook/internet-exposure.workbook.json](workbook/internet-exposure.workbook.json). CVE-2026-142748 is a remote
+code execution flaw in ASP.NET on .NET Framework, triggered by crafted characters in the URL path. The fix is the
+.NET Framework security update; until every server is patched, Microsoft's
+[guidance](https://techcommunity.microsoft.com/blog/azurenetworksecurityblog/addressing-cve-2026-142748-upgrade-guidance-and-azure-waf-mitigations/4580359)
+gives a WAF custom rule named `CVE2026142748` for Front Door and Application Gateway. The first two tabs read only
+Resource Graph; the *Attack traffic* tab needs a workspace.
+
+| Tab | Data source | What it shows |
+|---|---|---|
+| Edge services | Resource Graph | A count of Application Gateways, Front Door profiles (Standard / Premium and classic) and API Management instances. For each Application Gateway: whether it has a public frontend, whether its WAF policy has the `CVE2026142748` rule and is in Prevention mode, which variant of the rule its managed rule set needs (CRS 3.2 / DRS 2.x or CRS 3.1 and older), WAF mode and rule set, host names and backends. For each Front Door: the same rule check across its security policies, endpoints, custom domains and origins. For each API Management instance: VNet mode, public and private addresses, gateway and custom host names, SKU and platform version |
+| Public IP addresses | Resource Graph | Every Public IP resource that is attached, with what it is attached to (a NIC's address is shown against its VM), DNS name, SKU and DDoS protection; addresses held without a Public IP resource (API Management, secured-hub firewalls, Virtual WAN VPN gateways); Public IP resources attached to nothing |
+| Attack traffic | Logs* | Requests that look like the attack, across Azure Firewall, Palo Alto, Check Point and the Application Gateway and Front Door WAF and access logs: the `CVE2026142748` WAF rule firing, URLs matching the advisory's patterns (pasted into **URL patterns**), and IDPS or threat signatures that name the CVE. Counts by source, a timeline, the client IPs behind them and the matching requests |
+
+\* Needs the Log Analytics workspaces that receive the Azure Firewall (`AZFW*`), Palo Alto and Check Point (`CommonSecurityLog`), Application Gateway and Front Door logs.
+
+The rule check matches the custom rule by its name, so a rule added under another name shows as *Missing*, and it
+cannot tell whether the rule is enabled. Only a WAF policy attached to the whole Application Gateway is read, not
+one attached to a single listener. PaaS services reachable on a public endpoint without a Public IP resource are on
+the *Public exposure* tab of the Azure Policy compliance workbook.
+
 ## Azure Policy compliance workbook
 
 **How compliant is the estate with Azure Policy, and what needs attention?**
@@ -822,6 +846,7 @@ python src/build_avs.py
 python src/build_sentinel.py
 python src/build_privileged_access.py
 python src/build_expiry.py
+python src/build_internet_exposure.py
 python src/build_availability.py
 python src/build_finops_hubs.py
 python src/build_policy_compliance.py
@@ -835,7 +860,7 @@ python src/build_grafana.py
 python src/build_docs.py
 ```
 
-Commit the scripts and every generated JSON file (twenty-three workbooks, two dashboards). A check on every pull request regenerates them and fails
+Commit the scripts and every generated JSON file (twenty-four workbooks, two dashboards). A check on every pull request regenerates them and fails
 if the committed files differ.
 
 ## Licence
