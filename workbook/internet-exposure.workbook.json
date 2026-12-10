@@ -1,0 +1,2015 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# Internet exposure: CVE-2026-142748\nThe services that take requests from the internet (Application Gateway, Front Door, API Management) and everything else with a public IP address, to work out what a vulnerability could reach.\n\nCVE-2026-142748 is a remote code execution flaw in ASP.NET on .NET Framework, triggered by crafted characters in the URL path. The fix is the .NET Framework security update on every server that runs an ASP.NET application; a WAF custom rule on Front Door or Application Gateway blocks the attack in the meantime. See [Microsoft's guidance](https://techcommunity.microsoft.com/blog/azurenetworksecurityblog/addressing-cve-2026-142748-upgrade-guidance-and-azure-waf-mitigations/4580359)."
+      },
+      "name": "inx-header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "74a5bb57-9f6a-59af-a012-c4be537728c2",
+            "version": "KqlParameterItem/1.0",
+            "name": "Subscription",
+            "label": "Subscriptions",
+            "type": 6,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "'",
+            "delimiter": ",",
+            "query": "summarize by subscriptionId\n| project value = strcat('/subscriptions/', subscriptionId), label = subscriptionId",
+            "crossComponentResources": [
+              "value::all"
+            ],
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "value": [
+              "value::all"
+            ],
+            "queryType": 1,
+            "resourceType": "microsoft.resourcegraph/resources"
+          },
+          {
+            "id": "4b083c41-2ba8-557a-a272-f4552f81d18b",
+            "version": "KqlParameterItem/1.0",
+            "name": "Workspace",
+            "label": "Log Analytics workspace",
+            "type": 5,
+            "isRequired": false,
+            "multiSelect": true,
+            "query": "resources\n| where type =~ 'microsoft.operationalinsights/workspaces'\n| project id",
+            "crossComponentResources": [
+              "{Subscription}"
+            ],
+            "typeSettings": {
+              "resourceTypeFilter": {
+                "microsoft.operationalinsights/workspaces": true
+              },
+              "additionalResourceOptions": [],
+              "showDefault": false
+            },
+            "queryType": 1,
+            "resourceType": "microsoft.resourcegraph/resources",
+            "description": "For the Attack traffic tab: the workspaces that receive the firewall, Application Gateway and Front Door logs.",
+            "quote": "'",
+            "delimiter": ","
+          },
+          {
+            "id": "756eae3d-4963-55fa-b817-8693ee901050",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 604800000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 1209600000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            },
+            "description": "How far back the Attack traffic tab looks."
+          },
+          {
+            "id": "68a9982f-7f87-506d-a4e8-c2c9287cf4d9",
+            "version": "KqlParameterItem/1.0",
+            "name": "Patterns",
+            "label": "URL patterns",
+            "type": 1,
+            "isRequired": false,
+            "value": "",
+            "description": "For the Attack traffic tab: the advisory's WAF rule regular expressions, one per line.",
+            "typeSettings": {
+              "multiLineText": true,
+              "editorLanguage": "text",
+              "multiLineHeight": 4
+            }
+          },
+          {
+            "id": "1f82e623-e06b-5357-aca4-a5e0d3eb15b9",
+            "version": "KqlParameterItem/1.0",
+            "name": "selectedTab",
+            "type": 1,
+            "value": "edge",
+            "isHiddenWhenLocked": true
+          }
+        ],
+        "style": "pills",
+        "queryType": 1,
+        "resourceType": "microsoft.resourcegraph/resources"
+      },
+      "name": "inx-params"
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "tabs",
+        "links": [
+          {
+            "id": "fab27b08-f44a-57dd-b08c-0ccb0c2c24c0",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Edge services",
+            "subTarget": "edge",
+            "style": "link"
+          },
+          {
+            "id": "1dec6633-28b6-5c60-8848-2eef76887cf6",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Public IP addresses",
+            "subTarget": "publicips",
+            "style": "link"
+          },
+          {
+            "id": "c625b40b-1254-5f34-b12c-7164d96f2f51",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Attack traffic",
+            "subTarget": "traffic",
+            "style": "link"
+          }
+        ]
+      },
+      "name": "inx-tabs"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "Every service that takes requests from the internet and passes them on to something else: the way in for an attack on an ASP.NET application behind it. **CVE2026142748 rule** shows whether the WAF policy has the custom rule the [advisory](https://techcommunity.microsoft.com/blog/azurenetworksecurityblog/addressing-cve-2026-142748-upgrade-guidance-and-azure-waf-mitigations/4580359) gives (matched by its name, `CVE2026142748`). It blocks only when the WAF is in *Prevention* mode; in *Detection* mode it only logs. Check the rule is enabled on the policy. **Rule variant to use** is the advisory's Application Gateway rule for the gateway's managed rule set.",
+              "style": "info"
+            },
+            "name": "inx-edge-intro"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\n| where type in~ ('microsoft.network/applicationgateways', 'microsoft.network/frontdoors', 'microsoft.apimanagement/service',\n    'microsoft.cdn/profiles')\n| where type !~ 'microsoft.cdn/profiles' or tostring(sku.name) has 'AzureFrontDoor'\n| extend Signal = case(type =~ 'microsoft.network/applicationgateways', 'Application gateways',\n    type =~ 'microsoft.apimanagement/service', 'API Management',\n    type =~ 'microsoft.cdn/profiles', 'Front Door (Standard / Premium)',\n    'Front Door (classic)')\n| summarize Value = count(), Subs = dcount(subscriptionId), Regions = dcount(location) by Signal\n| join kind=rightouter (\n    datatable(Signal: string) ['Application gateways', 'Front Door (Standard / Premium)', 'Front Door (classic)', 'API Management']\n  ) on Signal\n| project Signal = Signal1, Value = coalesce(Value, 0),\n    Detail = iff(Signal1 startswith 'Front Door', strcat(coalesce(Subs, 0), ' subscriptions'),\n        strcat(coalesce(Subs, 0), ' subscriptions · ', coalesce(Regions, 0), ' regions')),\n    State = iff(coalesce(Value, 0) > 0, 'Unknown', 'Available')",
+              "size": 3,
+              "title": "",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscription}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "titleContent": {
+                  "columnMatch": "Signal",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "State",
+                  "formatter": 18,
+                  "formatOptions": {
+                    "thresholdsOptions": "icons",
+                    "thresholdsGrid": [
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Available",
+                        "representation": "success",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Degraded",
+                        "representation": "2",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Unavailable",
+                        "representation": "4",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Unknown",
+                        "representation": "unknown",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "Default",
+                        "thresholdValue": null,
+                        "representation": "Blank",
+                        "text": "​"
+                      }
+                    ]
+                  }
+                },
+                "rightContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "none"
+                  }
+                },
+                "showBorder": true,
+                "secondaryContent": {
+                  "columnMatch": "Detail",
+                  "formatter": 1
+                }
+              }
+            },
+            "name": "inx-edge-tiles",
+            "customWidth": "0",
+            "styleSettings": {
+              "maxWidth": "900px"
+            }
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "### Application gateways"
+            },
+            "name": "inx-appgw-h"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\n| where type =~ 'microsoft.network/applicationgateways'\n| extend lid = tolower(id), PolicyId = tolower(tostring(properties.firewallPolicy.id))\n| join kind=leftouter (\n    resources\n    | where type =~ 'microsoft.network/publicipaddresses'\n    | extend lid = tolower(extract(@'(?i)^(/subscriptions/[^/]+/resourcegroups/[^/]+/providers/[^/]+/[^/]+/[^/]+)', 1, tostring(properties.ipConfiguration.id)))\n    | where lid has '/microsoft.network/applicationgateways/'\n    | summarize PublicIps = strcat_array(make_set(tostring(properties.ipAddress)), ', ') by lid\n  ) on lid\n| join kind=leftouter (\n    resources\n    | where type =~ 'microsoft.network/applicationgateways'\n    | mv-expand l = properties.httpListeners\n    | mv-expand p = properties.backendAddressPools\n    | mv-expand b = iff(array_length(p.properties.backendAddresses) > 0, p.properties.backendAddresses, dynamic([{}]))\n    | extend h = iff(isnotempty(tostring(l.properties.hostName)), tostring(l.properties.hostName),\n            strcat_array(l.properties.hostNames, ', ')),\n        be = coalesce(tostring(b.fqdn), tostring(b.ipAddress))\n    | summarize Listeners = dcount(tostring(l.name)),\n        HttpListeners = dcountif(tostring(l.name), tostring(l.properties.protocol) =~ 'Http'),\n        HostNames = strcat_array(make_set_if(h, isnotempty(h), 50), ', '),\n        Backends = strcat_array(make_set_if(be, isnotempty(be), 50), ', ')\n        by lid = tolower(id)\n  ) on lid\n| join kind=leftouter (\n    resources\n    | where type =~ 'microsoft.network/applicationgatewaywebapplicationfirewallpolicies'\n    | project PolicyId = tolower(id), PolicyName = name, PolicyMode = tostring(properties.policySettings.mode),\n        PolicyState = tostring(properties.policySettings.state),\n        PolicyRules = strcat(tostring(properties.managedRules.managedRuleSets[0].ruleSetType), ' ',\n            tostring(properties.managedRules.managedRuleSets[0].ruleSetVersion)),\n        HasRule = tostring(properties.customRules) contains 'CVE2026142748'\n  ) on PolicyId\n| extend Legacy = properties.webApplicationFirewallConfiguration\n| extend Waf = case(isnotempty(PolicyName), iff(PolicyState =~ 'Enabled', PolicyMode, 'Disabled'),\n        tobool(Legacy.enabled), tostring(Legacy.firewallMode),\n        'None'),\n    RuleSet = case(isnotempty(PolicyName), PolicyRules,\n        tobool(Legacy.enabled), strcat(tostring(Legacy.ruleSetType), ' ', tostring(Legacy.ruleSetVersion)), ''),\n    WafPolicy = coalesce(PolicyName, iff(tobool(Legacy.enabled), '(gateway WAF configuration)', '')),\n    Exposure = iff(isnotempty(PublicIps), 'Internet', 'Private only'),\n    Sku = tostring(properties.sku.tier)\n| extend CveRule = case(Waf == 'None', 'No WAF', isempty(PolicyName), 'Needs a WAF policy',\n        HasRule != true, 'Missing', Waf != 'Prevention', 'Present, not blocking', 'Present'),\n    RuleVariant = case(Waf == 'None', '',\n        RuleSet matches regex @'(?i)^(OWASP 3\\.2|Microsoft_DefaultRuleSet 2\\.)', 'CRS 3.2 / DRS 2.x (priority 9)',\n        'CRS 3.1 or older (priority 6)')\n| project id, Exposure, CveRule, RuleVariant, PublicIps, Waf, WafPolicy, RuleSet, Sku, HostNames, Listeners, HttpListeners, Backends,\n    State = tostring(properties.operationalState), Location = location, Subscription = strcat('/subscriptions/', subscriptionId), ResourceGroup = resourceGroup\n| order by case(Exposure == 'Internet', 0, 1) asc, case(CveRule == 'Present', 1, 0) asc, id asc",
+              "size": 0,
+              "title": "Application gateways: exposure, WAF, host names and backends",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscription}"
+              ],
+              "visualization": "table",
+              "noDataMessage": "No application gateways in the selected subscriptions.",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Subscription",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "id",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "Exposure",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Private only",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Internal (VNet)",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Public access disabled",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Internet",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "CveRule",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Present",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Present, not blocking",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Missing on some",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Missing",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "No WAF",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Needs a WAF policy",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "Waf",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Prevention",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Detection",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "None on some",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "None",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Disabled",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "Sku",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "WAF_v2",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Standard_v2",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "WAF",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Standard",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "State",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Running",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Stopped",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Starting",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Stopping",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "ResourceGroup",
+                    "label": "Resource group"
+                  },
+                  {
+                    "columnId": "Waf",
+                    "label": "WAF"
+                  },
+                  {
+                    "columnId": "Sku",
+                    "label": "SKU"
+                  },
+                  {
+                    "columnId": "WafPolicy",
+                    "label": "WAF policy"
+                  },
+                  {
+                    "columnId": "PublicIps",
+                    "label": "Public IPs"
+                  },
+                  {
+                    "columnId": "PrivateIps",
+                    "label": "Private IPs"
+                  },
+                  {
+                    "columnId": "HostNames",
+                    "label": "Host names"
+                  },
+                  {
+                    "columnId": "CustomDomains",
+                    "label": "Custom domains"
+                  },
+                  {
+                    "columnId": "CustomHosts",
+                    "label": "Custom host names"
+                  },
+                  {
+                    "columnId": "RuleSet",
+                    "label": "Rule set"
+                  },
+                  {
+                    "columnId": "HttpListeners",
+                    "label": "HTTP (not HTTPS) listeners"
+                  },
+                  {
+                    "columnId": "VNetMode",
+                    "label": "VNet mode"
+                  },
+                  {
+                    "columnId": "DeveloperPortal",
+                    "label": "Developer portal"
+                  },
+                  {
+                    "columnId": "CveRule",
+                    "label": "CVE2026142748 rule"
+                  },
+                  {
+                    "columnId": "RuleVariant",
+                    "label": "Rule variant to use"
+                  },
+                  {
+                    "columnId": "id",
+                    "label": "Application gateway"
+                  }
+                ]
+              }
+            },
+            "name": "inx-appgw"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "*Internet* means the gateway has a public frontend IP. **Backends** lists the pool addresses it forwards to, which are what the rule protects. *Needs a WAF policy* is a gateway whose WAF is set on the gateway itself (a v1 SKU, *Standard* or *WAF*, or a v2 gateway never moved to a policy), which cannot hold custom rules. Only the policy attached to the whole gateway is read: a policy attached to a single listener is not, so check those gateways by hand.",
+              "style": "info"
+            },
+            "name": "inx-appgw-note"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "### Front Door"
+            },
+            "name": "inx-afd-h"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\n| where type =~ 'microsoft.cdn/profiles' and tostring(sku.name) has 'AzureFrontDoor'\n| extend lid = tolower(id)\n| join kind=leftouter (\n    resources\n    | where type in~ ('microsoft.cdn/profiles/afdendpoints', 'microsoft.cdn/profiles/customdomains',\n        'microsoft.cdn/profiles/origingroups/origins')\n    | extend lid = tolower(extract(@'(?i)^(.*/providers/microsoft\\.cdn/profiles/[^/]+)/', 1, id)), h = tostring(properties.hostName)\n    | summarize Endpoints = strcat_array(make_set_if(h, type =~ 'microsoft.cdn/profiles/afdendpoints', 50), ', '),\n        CustomDomains = strcat_array(make_set_if(h, type =~ 'microsoft.cdn/profiles/customdomains', 50), ', '),\n        Origins = strcat_array(make_set_if(h, type =~ 'microsoft.cdn/profiles/origingroups/origins', 50), ', ')\n        by lid\n  ) on lid\n| join kind=leftouter (\n    resources\n    | where type =~ 'microsoft.cdn/profiles/securitypolicies'\n    | extend lid = tolower(extract(@'(?i)^(.*/providers/microsoft\\.cdn/profiles/[^/]+)/', 1, id)),\n        WafId = tolower(tostring(properties.parameters.wafPolicy.id))\n    | join kind=leftouter (\n        resources\n        | where type =~ 'microsoft.network/frontdoorwebapplicationfirewallpolicies'\n        | project WafId = tolower(id), WafName = name, WafMode = tostring(properties.policySettings.mode),\n            WafState = tostring(properties.policySettings.enabledState),\n            HasRule = tostring(properties.customRules) contains 'CVE2026142748'\n      ) on WafId\n    | extend m = iff(WafState =~ 'Disabled', 'Disabled', WafMode)\n    | summarize WafPolicy = strcat_array(make_set(coalesce(WafName, tostring(split(WafId, '/')[-1]))), ', '),\n        Modes = make_set(m), Rules = make_set(tostring(HasRule)) by lid\n  ) on lid\n| extend Modes = tostring(Modes), Rules = tostring(Rules)\n| extend Waf = case(isempty(WafPolicy), 'None', Modes has 'Disabled', 'Disabled', Modes has 'Detection', 'Detection',\n    'Prevention')\n| extend CveRule = case(Waf == 'None', 'No WAF', Rules !has 'true', 'Missing', Rules has 'false', 'Missing on some',\n    Waf != 'Prevention', 'Present, not blocking', 'Present')\n| project id, CveRule, Waf, WafPolicy, Tier = tostring(sku.name), Endpoints, CustomDomains, Origins,\n    Subscription = strcat('/subscriptions/', subscriptionId), ResourceGroup = resourceGroup\n| order by case(CveRule == 'Present', 1, 0) asc, id asc",
+              "size": 0,
+              "title": "Front Door Standard and Premium profiles",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscription}"
+              ],
+              "visualization": "table",
+              "noDataMessage": "No Front Door Standard or Premium profiles in the selected subscriptions.",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Subscription",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "id",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "CveRule",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Present",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Present, not blocking",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Missing on some",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Missing",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "No WAF",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Needs a WAF policy",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "Waf",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Prevention",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Detection",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "None on some",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "None",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Disabled",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "Tier",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Premium_AzureFrontDoor",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Standard_AzureFrontDoor",
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "ResourceGroup",
+                    "label": "Resource group"
+                  },
+                  {
+                    "columnId": "Waf",
+                    "label": "WAF"
+                  },
+                  {
+                    "columnId": "Sku",
+                    "label": "SKU"
+                  },
+                  {
+                    "columnId": "WafPolicy",
+                    "label": "WAF policy"
+                  },
+                  {
+                    "columnId": "PublicIps",
+                    "label": "Public IPs"
+                  },
+                  {
+                    "columnId": "PrivateIps",
+                    "label": "Private IPs"
+                  },
+                  {
+                    "columnId": "HostNames",
+                    "label": "Host names"
+                  },
+                  {
+                    "columnId": "CustomDomains",
+                    "label": "Custom domains"
+                  },
+                  {
+                    "columnId": "CustomHosts",
+                    "label": "Custom host names"
+                  },
+                  {
+                    "columnId": "RuleSet",
+                    "label": "Rule set"
+                  },
+                  {
+                    "columnId": "HttpListeners",
+                    "label": "HTTP (not HTTPS) listeners"
+                  },
+                  {
+                    "columnId": "VNetMode",
+                    "label": "VNet mode"
+                  },
+                  {
+                    "columnId": "DeveloperPortal",
+                    "label": "Developer portal"
+                  },
+                  {
+                    "columnId": "CveRule",
+                    "label": "CVE2026142748 rule"
+                  },
+                  {
+                    "columnId": "RuleVariant",
+                    "label": "Rule variant to use"
+                  },
+                  {
+                    "columnId": "id",
+                    "label": "Front Door profile"
+                  }
+                ]
+              }
+            },
+            "name": "inx-afd"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\n| where type =~ 'microsoft.network/frontdoors'\n| mv-expand fe = properties.frontendEndpoints\n| extend WafId = tolower(tostring(fe.properties.webApplicationFirewallPolicyLink.id)), h = tostring(fe.properties.hostName)\n| join kind=leftouter (\n    resources\n    | where type =~ 'microsoft.network/frontdoorwebapplicationfirewallpolicies'\n    | project WafId = tolower(id), WafName = name,\n        m = iff(tostring(properties.policySettings.enabledState) =~ 'Disabled', 'Disabled', tostring(properties.policySettings.mode)),\n        HasRule = tostring(properties.customRules) contains 'CVE2026142748'\n  ) on WafId\n| extend m = iff(isempty(WafId), 'None', coalesce(m, 'Unknown')), HasRule = iff(isempty(WafId), false, HasRule)\n| summarize Endpoints = strcat_array(make_set(h, 50), ', '), WafPolicy = strcat_array(make_set_if(WafName, isnotempty(WafName)), ', '),\n    Modes = tostring(make_set(m)), Rules = tostring(make_set(tostring(HasRule))) by id, subscriptionId, resourceGroup\n| extend Waf = case(Modes == '[\"None\"]', 'None', Modes has 'None', 'None on some', Modes has 'Disabled', 'Disabled',\n    Modes has 'Detection', 'Detection', 'Prevention')\n| extend CveRule = case(Waf == 'None', 'No WAF', Rules !has 'true', 'Missing', Rules has 'false', 'Missing on some',\n    Waf != 'Prevention', 'Present, not blocking', 'Present')\n| project id, CveRule, Waf, WafPolicy, Endpoints, Subscription = strcat('/subscriptions/', subscriptionId), ResourceGroup = resourceGroup\n| order by case(CveRule == 'Present', 1, 0) asc, id asc",
+              "size": 0,
+              "title": "Front Door (classic)",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscription}"
+              ],
+              "visualization": "table",
+              "noDataMessage": "No Front Door (classic) instances in the selected subscriptions.",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Subscription",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "id",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "CveRule",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Present",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Present, not blocking",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Missing on some",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Missing",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "No WAF",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Needs a WAF policy",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "Waf",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Prevention",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Detection",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "None on some",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "None",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Disabled",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "ResourceGroup",
+                    "label": "Resource group"
+                  },
+                  {
+                    "columnId": "Waf",
+                    "label": "WAF"
+                  },
+                  {
+                    "columnId": "Sku",
+                    "label": "SKU"
+                  },
+                  {
+                    "columnId": "WafPolicy",
+                    "label": "WAF policy"
+                  },
+                  {
+                    "columnId": "PublicIps",
+                    "label": "Public IPs"
+                  },
+                  {
+                    "columnId": "PrivateIps",
+                    "label": "Private IPs"
+                  },
+                  {
+                    "columnId": "HostNames",
+                    "label": "Host names"
+                  },
+                  {
+                    "columnId": "CustomDomains",
+                    "label": "Custom domains"
+                  },
+                  {
+                    "columnId": "CustomHosts",
+                    "label": "Custom host names"
+                  },
+                  {
+                    "columnId": "RuleSet",
+                    "label": "Rule set"
+                  },
+                  {
+                    "columnId": "HttpListeners",
+                    "label": "HTTP (not HTTPS) listeners"
+                  },
+                  {
+                    "columnId": "VNetMode",
+                    "label": "VNet mode"
+                  },
+                  {
+                    "columnId": "DeveloperPortal",
+                    "label": "Developer portal"
+                  },
+                  {
+                    "columnId": "CveRule",
+                    "label": "CVE2026142748 rule"
+                  },
+                  {
+                    "columnId": "RuleVariant",
+                    "label": "Rule variant to use"
+                  },
+                  {
+                    "columnId": "id",
+                    "label": "Front Door (classic)"
+                  }
+                ]
+              }
+            },
+            "name": "inx-afd-classic"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "Every Front Door endpoint is on the internet. A profile's WAF is attached through security policies, which can cover only some of its domains: open the profile's *Security policies* blade to see which. *Missing on some* means one of its WAF policies lacks the rule. **Origins** are what Front Door forwards to, and what the rule protects.",
+              "style": "info"
+            },
+            "name": "inx-afd-note"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "### API Management"
+            },
+            "name": "inx-apim-h"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\n| where type =~ 'microsoft.apimanagement/service'\n| extend lid = tolower(id)\n| join kind=leftouter (\n    resources\n    | where type =~ 'microsoft.apimanagement/service'\n    | mv-expand hc = properties.hostnameConfigurations\n    | summarize CustomHosts = strcat_array(make_set_if(strcat(tostring(hc.hostName), ' (', tostring(hc.type), ')'),\n        isnotempty(tostring(hc.hostName)), 50), ', ') by lid = tolower(id)\n  ) on lid\n| extend VNet = tostring(properties.virtualNetworkType), PublicAccess = tostring(properties.publicNetworkAccess)\n| extend Exposure = case(VNet =~ 'Internal', 'Internal (VNet)', PublicAccess =~ 'Disabled', 'Public access disabled',\n    'Internet')\n| project id, Exposure, VNetMode = VNet, PublicIps = strcat_array(properties.publicIPAddresses, ', '),\n    PrivateIps = strcat_array(properties.privateIPAddresses, ', '), Gateway = tostring(properties.gatewayUrl),\n    DeveloperPortal = tostring(properties.developerPortalUrl), CustomHosts,\n    Sku = strcat(tostring(sku.name), ' × ', tostring(sku.capacity)), Platform = tostring(properties.platformVersion),\n    Location = location, Subscription = strcat('/subscriptions/', subscriptionId), ResourceGroup = resourceGroup\n| order by case(Exposure == 'Internet', 0, 1) asc, id asc",
+              "size": 0,
+              "title": "API Management instances",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscription}"
+              ],
+              "visualization": "table",
+              "noDataMessage": "No API Management instances in the selected subscriptions.",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Subscription",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "id",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "Exposure",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Private only",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Internal (VNet)",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Public access disabled",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Internet",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "Platform",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "stv2",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "stv2.1",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "stv1",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "ResourceGroup",
+                    "label": "Resource group"
+                  },
+                  {
+                    "columnId": "Waf",
+                    "label": "WAF"
+                  },
+                  {
+                    "columnId": "Sku",
+                    "label": "SKU"
+                  },
+                  {
+                    "columnId": "WafPolicy",
+                    "label": "WAF policy"
+                  },
+                  {
+                    "columnId": "PublicIps",
+                    "label": "Public IPs"
+                  },
+                  {
+                    "columnId": "PrivateIps",
+                    "label": "Private IPs"
+                  },
+                  {
+                    "columnId": "HostNames",
+                    "label": "Host names"
+                  },
+                  {
+                    "columnId": "CustomDomains",
+                    "label": "Custom domains"
+                  },
+                  {
+                    "columnId": "CustomHosts",
+                    "label": "Custom host names"
+                  },
+                  {
+                    "columnId": "RuleSet",
+                    "label": "Rule set"
+                  },
+                  {
+                    "columnId": "HttpListeners",
+                    "label": "HTTP (not HTTPS) listeners"
+                  },
+                  {
+                    "columnId": "VNetMode",
+                    "label": "VNet mode"
+                  },
+                  {
+                    "columnId": "DeveloperPortal",
+                    "label": "Developer portal"
+                  },
+                  {
+                    "columnId": "CveRule",
+                    "label": "CVE2026142748 rule"
+                  },
+                  {
+                    "columnId": "RuleVariant",
+                    "label": "Rule variant to use"
+                  },
+                  {
+                    "columnId": "id",
+                    "label": "API Management"
+                  }
+                ]
+              }
+            },
+            "name": "inx-apim"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "*Internet* covers both no virtual network and **External** VNet mode: the gateway answers on a public address. **Internal** mode is reachable only from the network, usually through an Application Gateway (see its *Backends* above). API Management has no WAF of its own: put an Application Gateway or Front Door with the rule in front of an instance exposed to the internet if its backends run ASP.NET. The advisory gives no guidance for API Management.",
+              "style": "info"
+            },
+            "name": "inx-apim-note"
+          }
+        ]
+      },
+      "name": "inx-tab-edge",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "edge"
+      }
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "Everything with a public IP address attached. A NIC's address is shown against its virtual machine. NAT gateway addresses carry outbound traffic only and cannot be connected to.",
+              "style": "info"
+            },
+            "name": "inx-pip-intro"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\n| where type =~ 'microsoft.network/publicipaddresses'\n| extend Config = tostring(properties.ipConfiguration.id), Nat = tostring(properties.natGateway.id)\n| extend Owner = tolower(coalesce(extract(@'(?i)^(/subscriptions/[^/]+/resourcegroups/[^/]+/providers/[^/]+/[^/]+/[^/]+)', 1, Config), Nat))\n| join kind=leftouter (\n    resources\n    | where type =~ 'microsoft.network/networkinterfaces'\n    | project Owner = tolower(id), Vm = tolower(tostring(properties.virtualMachine.id))\n  ) on Owner\n| extend AttachedTo = iff(isnotempty(Vm), Vm, Owner)\n| extend OwnerType = tolower(extract(@'(?i)/providers/([^/]+/[^/]+)/[^/]+$', 1, AttachedTo))\n| extend Kind = case(isempty(AttachedTo), 'Not attached',\n        OwnerType == 'microsoft.compute/virtualmachines', 'Virtual machine',\n        OwnerType == 'microsoft.network/networkinterfaces', 'Network interface (no VM)',\n        OwnerType == 'microsoft.network/applicationgateways', 'Application gateway',\n        OwnerType == 'microsoft.network/azurefirewalls', 'Azure Firewall',\n        OwnerType == 'microsoft.network/loadbalancers', 'Load balancer',\n        OwnerType == 'microsoft.network/virtualnetworkgateways', 'VPN / ExpressRoute gateway',\n        OwnerType == 'microsoft.network/bastionhosts', 'Bastion',\n        OwnerType == 'microsoft.network/natgateways', 'NAT gateway (outbound)',\n        OwnerType == 'microsoft.apimanagement/service', 'API Management',\n        OwnerType == 'microsoft.compute/virtualmachinescalesets', 'VM scale set',\n        OwnerType)\n| where Kind != 'Not attached'\n| summarize Value = count(), Resources = dcount(AttachedTo) by Signal = Kind\n| project Signal, Value, Detail = strcat(Resources, ' resources'), State = 'Unknown'\n| order by Value desc",
+              "size": 3,
+              "title": "",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscription}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "titleContent": {
+                  "columnMatch": "Signal",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "State",
+                  "formatter": 18,
+                  "formatOptions": {
+                    "thresholdsOptions": "icons",
+                    "thresholdsGrid": [
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Available",
+                        "representation": "success",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Degraded",
+                        "representation": "2",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Unavailable",
+                        "representation": "4",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Unknown",
+                        "representation": "unknown",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "Default",
+                        "thresholdValue": null,
+                        "representation": "Blank",
+                        "text": "​"
+                      }
+                    ]
+                  }
+                },
+                "rightContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "none"
+                  }
+                },
+                "showBorder": true,
+                "secondaryContent": {
+                  "columnMatch": "Detail",
+                  "formatter": 1
+                }
+              }
+            },
+            "name": "inx-pip-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\n| where type =~ 'microsoft.network/publicipaddresses'\n| extend Config = tostring(properties.ipConfiguration.id), Nat = tostring(properties.natGateway.id)\n| extend Owner = tolower(coalesce(extract(@'(?i)^(/subscriptions/[^/]+/resourcegroups/[^/]+/providers/[^/]+/[^/]+/[^/]+)', 1, Config), Nat))\n| join kind=leftouter (\n    resources\n    | where type =~ 'microsoft.network/networkinterfaces'\n    | project Owner = tolower(id), Vm = tolower(tostring(properties.virtualMachine.id))\n  ) on Owner\n| extend AttachedTo = iff(isnotempty(Vm), Vm, Owner)\n| extend OwnerType = tolower(extract(@'(?i)/providers/([^/]+/[^/]+)/[^/]+$', 1, AttachedTo))\n| extend Kind = case(isempty(AttachedTo), 'Not attached',\n        OwnerType == 'microsoft.compute/virtualmachines', 'Virtual machine',\n        OwnerType == 'microsoft.network/networkinterfaces', 'Network interface (no VM)',\n        OwnerType == 'microsoft.network/applicationgateways', 'Application gateway',\n        OwnerType == 'microsoft.network/azurefirewalls', 'Azure Firewall',\n        OwnerType == 'microsoft.network/loadbalancers', 'Load balancer',\n        OwnerType == 'microsoft.network/virtualnetworkgateways', 'VPN / ExpressRoute gateway',\n        OwnerType == 'microsoft.network/bastionhosts', 'Bastion',\n        OwnerType == 'microsoft.network/natgateways', 'NAT gateway (outbound)',\n        OwnerType == 'microsoft.apimanagement/service', 'API Management',\n        OwnerType == 'microsoft.compute/virtualmachinescalesets', 'VM scale set',\n        OwnerType)\n| where Kind != 'Not attached'\n| project PublicIp = tostring(properties.ipAddress), AttachedTo, Kind, PublicIpResource = id,\n    DnsName = tostring(properties.dnsSettings.fqdn), Sku = tostring(sku.name), Allocation = tostring(properties.publicIPAllocationMethod),\n    Ddos = tostring(properties.ddosSettings.protectionMode), Location = location, Subscription = strcat('/subscriptions/', subscriptionId), ResourceGroup = resourceGroup\n| order by Kind asc, AttachedTo asc",
+              "size": 0,
+              "title": "Public IP addresses and what they are attached to",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscription}"
+              ],
+              "visualization": "table",
+              "noDataMessage": "No public IP addresses are attached in the selected subscriptions.",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Subscription",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "AttachedTo",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "PublicIpResource",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "Ddos",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Enabled",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "VirtualNetworkInherited",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Disabled",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "ResourceGroup",
+                    "label": "Resource group"
+                  },
+                  {
+                    "columnId": "Waf",
+                    "label": "WAF"
+                  },
+                  {
+                    "columnId": "Sku",
+                    "label": "SKU"
+                  },
+                  {
+                    "columnId": "WafPolicy",
+                    "label": "WAF policy"
+                  },
+                  {
+                    "columnId": "PublicIps",
+                    "label": "Public IPs"
+                  },
+                  {
+                    "columnId": "PrivateIps",
+                    "label": "Private IPs"
+                  },
+                  {
+                    "columnId": "HostNames",
+                    "label": "Host names"
+                  },
+                  {
+                    "columnId": "CustomDomains",
+                    "label": "Custom domains"
+                  },
+                  {
+                    "columnId": "CustomHosts",
+                    "label": "Custom host names"
+                  },
+                  {
+                    "columnId": "RuleSet",
+                    "label": "Rule set"
+                  },
+                  {
+                    "columnId": "HttpListeners",
+                    "label": "HTTP (not HTTPS) listeners"
+                  },
+                  {
+                    "columnId": "VNetMode",
+                    "label": "VNet mode"
+                  },
+                  {
+                    "columnId": "DeveloperPortal",
+                    "label": "Developer portal"
+                  },
+                  {
+                    "columnId": "CveRule",
+                    "label": "CVE2026142748 rule"
+                  },
+                  {
+                    "columnId": "RuleVariant",
+                    "label": "Rule variant to use"
+                  },
+                  {
+                    "columnId": "PublicIp",
+                    "label": "Public IP"
+                  },
+                  {
+                    "columnId": "AttachedTo",
+                    "label": "Attached to"
+                  },
+                  {
+                    "columnId": "PublicIpResource",
+                    "label": "Public IP resource"
+                  },
+                  {
+                    "columnId": "DnsName",
+                    "label": "DNS name"
+                  },
+                  {
+                    "columnId": "Ddos",
+                    "label": "DDoS protection"
+                  }
+                ],
+                "hierarchySettings": {
+                  "treeType": 1,
+                  "groupBy": [
+                    "Kind"
+                  ],
+                  "expandTopLevel": false
+                }
+              }
+            },
+            "name": "inx-pips"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "*VirtualNetworkInherited* means the address is protected only if its virtual network is linked to a DDoS protection plan.",
+              "style": "info"
+            },
+            "name": "inx-pip-ddos-note"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\n| where type =~ 'microsoft.apimanagement/service'\n| mv-expand ip = properties.publicIPAddresses\n| project PublicIp = tostring(ip), id, Kind = 'API Management', Detail = strcat('VNet mode: ', tostring(properties.virtualNetworkType)),\n    subscriptionId, resourceGroup\n| union (\n    resources\n    | where type =~ 'microsoft.network/azurefirewalls' and isnotempty(tostring(properties.virtualHub.id))\n    | mv-expand ip = properties.hubIPAddresses.publicIPs.addresses\n    | project PublicIp = tostring(ip.address), id, Kind = 'Azure Firewall (secured hub)',\n        Detail = strcat('Hub: ', tostring(split(tostring(properties.virtualHub.id), '/')[-1])), subscriptionId, resourceGroup\n  )\n| union (\n    resources\n    | where type =~ 'microsoft.network/vpngateways'\n    | mv-expand c = properties.ipConfigurations\n    | project PublicIp = tostring(c.publicIpAddress), id, Kind = 'VPN gateway (Virtual WAN)',\n        Detail = strcat('Hub: ', tostring(split(tostring(properties.virtualHub.id), '/')[-1])), subscriptionId, resourceGroup\n  )\n| where isnotempty(PublicIp)\n| project PublicIp, id, Kind, Detail, Subscription = strcat('/subscriptions/', subscriptionId), ResourceGroup = resourceGroup\n| order by Kind asc, id asc",
+              "size": 0,
+              "title": "Public addresses held without a Public IP resource",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscription}"
+              ],
+              "visualization": "table",
+              "noDataMessage": "No API Management instances, secured-hub firewalls or Virtual WAN VPN gateways with public addresses.",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Subscription",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "id",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "ResourceGroup",
+                    "label": "Resource group"
+                  },
+                  {
+                    "columnId": "Waf",
+                    "label": "WAF"
+                  },
+                  {
+                    "columnId": "Sku",
+                    "label": "SKU"
+                  },
+                  {
+                    "columnId": "WafPolicy",
+                    "label": "WAF policy"
+                  },
+                  {
+                    "columnId": "PublicIps",
+                    "label": "Public IPs"
+                  },
+                  {
+                    "columnId": "PrivateIps",
+                    "label": "Private IPs"
+                  },
+                  {
+                    "columnId": "HostNames",
+                    "label": "Host names"
+                  },
+                  {
+                    "columnId": "CustomDomains",
+                    "label": "Custom domains"
+                  },
+                  {
+                    "columnId": "CustomHosts",
+                    "label": "Custom host names"
+                  },
+                  {
+                    "columnId": "RuleSet",
+                    "label": "Rule set"
+                  },
+                  {
+                    "columnId": "HttpListeners",
+                    "label": "HTTP (not HTTPS) listeners"
+                  },
+                  {
+                    "columnId": "VNetMode",
+                    "label": "VNet mode"
+                  },
+                  {
+                    "columnId": "DeveloperPortal",
+                    "label": "Developer portal"
+                  },
+                  {
+                    "columnId": "CveRule",
+                    "label": "CVE2026142748 rule"
+                  },
+                  {
+                    "columnId": "RuleVariant",
+                    "label": "Rule variant to use"
+                  },
+                  {
+                    "columnId": "PublicIp",
+                    "label": "Public IP"
+                  },
+                  {
+                    "columnId": "id",
+                    "label": "Resource"
+                  }
+                ]
+              }
+            },
+            "name": "inx-other-public"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "API Management, Azure Firewall in a Virtual WAN hub and Virtual WAN VPN gateways hold their public addresses themselves, so they do not appear in the list above. An API Management instance that uses a Public IP resource of its own appears in both. Front Door answers on shared anycast addresses and has no address of its own.",
+              "style": "info"
+            },
+            "name": "inx-other-note"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\n| where type =~ 'microsoft.network/publicipaddresses'\n| extend Config = tostring(properties.ipConfiguration.id), Nat = tostring(properties.natGateway.id)\n| extend Owner = tolower(coalesce(extract(@'(?i)^(/subscriptions/[^/]+/resourcegroups/[^/]+/providers/[^/]+/[^/]+/[^/]+)', 1, Config), Nat))\n| join kind=leftouter (\n    resources\n    | where type =~ 'microsoft.network/networkinterfaces'\n    | project Owner = tolower(id), Vm = tolower(tostring(properties.virtualMachine.id))\n  ) on Owner\n| extend AttachedTo = iff(isnotempty(Vm), Vm, Owner)\n| extend OwnerType = tolower(extract(@'(?i)/providers/([^/]+/[^/]+)/[^/]+$', 1, AttachedTo))\n| extend Kind = case(isempty(AttachedTo), 'Not attached',\n        OwnerType == 'microsoft.compute/virtualmachines', 'Virtual machine',\n        OwnerType == 'microsoft.network/networkinterfaces', 'Network interface (no VM)',\n        OwnerType == 'microsoft.network/applicationgateways', 'Application gateway',\n        OwnerType == 'microsoft.network/azurefirewalls', 'Azure Firewall',\n        OwnerType == 'microsoft.network/loadbalancers', 'Load balancer',\n        OwnerType == 'microsoft.network/virtualnetworkgateways', 'VPN / ExpressRoute gateway',\n        OwnerType == 'microsoft.network/bastionhosts', 'Bastion',\n        OwnerType == 'microsoft.network/natgateways', 'NAT gateway (outbound)',\n        OwnerType == 'microsoft.apimanagement/service', 'API Management',\n        OwnerType == 'microsoft.compute/virtualmachinescalesets', 'VM scale set',\n        OwnerType)\n| where Kind == 'Not attached'\n| project PublicIpResource = id, PublicIp = tostring(properties.ipAddress), Sku = tostring(sku.name),\n    Allocation = tostring(properties.publicIPAllocationMethod), Location = location, Subscription = strcat('/subscriptions/', subscriptionId), ResourceGroup = resourceGroup\n| order by PublicIpResource asc",
+              "size": 0,
+              "title": "Public IP addresses not attached to anything",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscription}"
+              ],
+              "visualization": "table",
+              "noDataMessage": "Every public IP address is attached.",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Subscription",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "PublicIpResource",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "ResourceGroup",
+                    "label": "Resource group"
+                  },
+                  {
+                    "columnId": "Waf",
+                    "label": "WAF"
+                  },
+                  {
+                    "columnId": "Sku",
+                    "label": "SKU"
+                  },
+                  {
+                    "columnId": "WafPolicy",
+                    "label": "WAF policy"
+                  },
+                  {
+                    "columnId": "PublicIps",
+                    "label": "Public IPs"
+                  },
+                  {
+                    "columnId": "PrivateIps",
+                    "label": "Private IPs"
+                  },
+                  {
+                    "columnId": "HostNames",
+                    "label": "Host names"
+                  },
+                  {
+                    "columnId": "CustomDomains",
+                    "label": "Custom domains"
+                  },
+                  {
+                    "columnId": "CustomHosts",
+                    "label": "Custom host names"
+                  },
+                  {
+                    "columnId": "RuleSet",
+                    "label": "Rule set"
+                  },
+                  {
+                    "columnId": "HttpListeners",
+                    "label": "HTTP (not HTTPS) listeners"
+                  },
+                  {
+                    "columnId": "VNetMode",
+                    "label": "VNet mode"
+                  },
+                  {
+                    "columnId": "DeveloperPortal",
+                    "label": "Developer portal"
+                  },
+                  {
+                    "columnId": "CveRule",
+                    "label": "CVE2026142748 rule"
+                  },
+                  {
+                    "columnId": "RuleVariant",
+                    "label": "Rule variant to use"
+                  },
+                  {
+                    "columnId": "PublicIp",
+                    "label": "Public IP"
+                  },
+                  {
+                    "columnId": "PublicIpResource",
+                    "label": "Public IP resource"
+                  }
+                ]
+              }
+            },
+            "name": "inx-unattached"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "**Not covered:** PaaS services (storage, SQL, Key Vault, App Service and others) reachable on a public endpoint without a public IP resource. The *Public exposure* tab of the Azure Policy compliance workbook lists those.",
+              "style": "warning"
+            },
+            "name": "inx-paas-note"
+          }
+        ]
+      },
+      "name": "inx-tab-publicips",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "publicips"
+      }
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "Select one or more **Log Analytics workspaces** at the top: the ones that receive the firewall, Application Gateway and Front Door logs.",
+              "style": "warning"
+            },
+            "name": "inx-traffic-ws",
+            "conditionalVisibility": {
+              "parameterName": "Workspace",
+              "comparison": "isEqualTo",
+              "value": ""
+            }
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "Paste the regular expressions from the WAF custom rules in the [advisory](https://techcommunity.microsoft.com/blog/azurenetworksecurityblog/addressing-cve-2026-142748-upgrade-guidance-and-azure-waf-mitigations/4580359) into **URL patterns** at the\ntop, one per line, as you would enter them in the portal (JSON-decoded). Paste both the Front Door and the\nApplication Gateway values to catch every variant. Without patterns, the tab still finds the `CVE2026142748` WAF rule\nmatching and IDPS or threat signatures that name the CVE.",
+              "style": "info"
+            },
+            "name": "inx-traffic-patterns"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let Pat = trim(@'\\s+', ```{Patterns}```);\nlet UsePatterns = strlen(Pat) > 0;\nlet Rx = strcat('(?i)(', replace_regex(Pat, @'\\s*[\\r\\n]+\\s*', ')|('), ')');\nlet RuleName = 'CVE2026142748';\nlet CveId = '2026-142748';\nlet Hit = (Url: string) { UsePatterns and (Url matches regex Rx or url_decode(url_decode(Url)) matches regex Rx) };\nlet Diag = AzureDiagnostics\n    | where TimeGenerated {TimeRange}\n    | where Category in~ ('ApplicationGatewayFirewallLog', 'ApplicationGatewayAccessLog',\n        'FrontDoorWebApplicationFirewallLog', 'FrontDoorAccessLog');\nunion isfuzzy=true\n    (datatable(TimeGenerated: datetime, Platform: string, Device: string, Signal: string, Action: string,\n        ClientIp: string, Host: string, Url: string, Detail: string)[]),\n    (AGWFirewallLogs | where TimeGenerated {TimeRange}\n        | extend Url = tostring(column_ifexists('RequestUri', '')), RuleId = tostring(column_ifexists('RuleId', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway WAF', Device = tostring(split(_ResourceId, '/')[-1]),\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('Action', '')), ClientIp = tostring(column_ifexists('ClientIp', '')),\n            Host = tostring(column_ifexists('Hostname', '')), Url,\n            Detail = strcat(RuleId, ': ', tostring(column_ifexists('Message', '')))),\n    (AGWAccessLogs | where TimeGenerated {TimeRange}\n        | extend Url = coalesce(tostring(column_ifexists('OriginalRequestUriWithArgs', '')), tostring(column_ifexists('RequestUri', '')))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway access log', Device = tostring(split(_ResourceId, '/')[-1]),\n            Signal = 'URL pattern', Action = strcat('HTTP ', tostring(column_ifexists('HttpStatus', ''))),\n            ClientIp = tostring(column_ifexists('ClientIp', '')), Host = tostring(column_ifexists('Host', '')), Url,\n            Detail = strcat('Backend: ', tostring(column_ifexists('ServerRouted', '')))),\n    (Diag | where Category =~ 'ApplicationGatewayFirewallLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', '')), RuleId = tostring(column_ifexists('ruleId_s', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway WAF', Device = Resource,\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('action_s', '')), ClientIp = tostring(column_ifexists('clientIp_s', '')),\n            Host = tostring(column_ifexists('hostname_s', '')), Url,\n            Detail = strcat(RuleId, ': ', tostring(column_ifexists('Message', '')))),\n    (Diag | where Category =~ 'ApplicationGatewayAccessLog'\n        | extend Url = coalesce(tostring(column_ifexists('originalRequestUriWithArgs_s', '')), tostring(column_ifexists('requestUri_s', '')))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway access log', Device = Resource, Signal = 'URL pattern',\n            Action = strcat('HTTP ', tostring(column_ifexists('httpStatus_d', real(null)))),\n            ClientIp = tostring(column_ifexists('clientIP_s', '')), Host = tostring(column_ifexists('host_s', '')), Url,\n            Detail = strcat('Backend: ', tostring(column_ifexists('serverRouted_s', '')))),\n    (Diag | where Category =~ 'FrontDoorWebApplicationFirewallLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', '')), RuleId = tostring(column_ifexists('ruleName_s', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Front Door WAF', Device = Resource,\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('action_s', '')), ClientIp = tostring(column_ifexists('clientIP_s', '')),\n            Host = tostring(column_ifexists('host_s', '')), Url,\n            Detail = strcat(RuleId, ' (policy ', tostring(column_ifexists('policy_s', '')), ')')),\n    (Diag | where Category =~ 'FrontDoorAccessLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', ''))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Front Door access log', Device = Resource, Signal = 'URL pattern',\n            Action = strcat('HTTP ', coalesce(tostring(column_ifexists('httpStatusCode_s', '')), tostring(column_ifexists('httpStatusCode_d', real(null))))),\n            ClientIp = coalesce(tostring(column_ifexists('clientIp_s', '')), tostring(column_ifexists('clientIP_s', ''))),\n            Host = tostring(column_ifexists('hostName_s', '')), Url,\n            Detail = strcat('Origin: ', tostring(column_ifexists('originName_s', '')))),\n    (AZFWApplicationRule | where TimeGenerated {TimeRange}\n        | extend Url = tostring(column_ifexists('TargetUrl', ''))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Azure Firewall', Device = tostring(split(_ResourceId, '/')[-1]), Signal = 'URL pattern',\n            Action, ClientIp = SourceIp, Host = Fqdn, Url, Detail = strcat('Rule: ', column_ifexists('Policy', ''), ' / ', column_ifexists('Rule', ''))),\n    (AZFWIdpsSignature | where TimeGenerated {TimeRange}\n        | where Description contains CveId\n        | project TimeGenerated, Platform = 'Azure Firewall', Device = tostring(split(_ResourceId, '/')[-1]), Signal = 'IDPS signature',\n            Action, ClientIp = SourceIp, Host = strcat(DestinationIp, ':', DestinationPort), Url = '',\n            Detail = strcat('Signature ', SignatureId, ' (severity ', Severity, '): ', Description)),\n    (CommonSecurityLog | where TimeGenerated {TimeRange}\n        | where DeviceVendor in~ ('Palo Alto Networks', 'Check Point', 'CheckPoint', 'Check Point Software Technologies')\n        | extend Url = tostring(column_ifexists('RequestURL', '')),\n            Named = strcat_delim(' ', column_ifexists('Activity', ''), column_ifexists('Message', ''),\n                column_ifexists('DeviceEventClassID', ''), column_ifexists('DeviceEventCategory', ''),\n                column_ifexists('AdditionalExtensions', '')) contains CveId\n        | where Named or Hit(Url)\n        | project TimeGenerated, Platform = iff(DeviceVendor startswith 'Palo', 'Palo Alto', 'Check Point'), Device = DeviceName,\n            Signal = iff(Named, 'Threat signature', 'URL pattern'), Action = DeviceAction, ClientIp = SourceIP,\n            Host = DestinationIP, Url, Detail = strcat_delim(' · ', Activity, DeviceEventClassID, Message))\n| summarize Value = count(), Clients = dcount(ClientIp), Devices = dcount(Device) by Platform\n| join kind=rightouter (datatable(Platform: string) ['Application Gateway WAF', 'Front Door WAF', 'Application Gateway access log', 'Front Door access log', 'Azure Firewall', 'Palo Alto', 'Check Point']) on Platform\n| project Signal = Platform1, Value = coalesce(Value, 0),\n    Detail = strcat(coalesce(Clients, 0), ' client IPs · ', coalesce(Devices, 0), ' devices'),\n    State = iff(coalesce(Value, 0) > 0, 'Unavailable', 'Available')",
+              "size": 3,
+              "title": "",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "timeContextFromParameter": "TimeRange",
+              "timeContext": {
+                "durationMs": 86400000
+              },
+              "tileSettings": {
+                "titleContent": {
+                  "columnMatch": "Signal",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "State",
+                  "formatter": 18,
+                  "formatOptions": {
+                    "thresholdsOptions": "icons",
+                    "thresholdsGrid": [
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Available",
+                        "representation": "success",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Degraded",
+                        "representation": "2",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Unavailable",
+                        "representation": "4",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "==",
+                        "thresholdValue": "Unknown",
+                        "representation": "unknown",
+                        "text": "​"
+                      },
+                      {
+                        "operator": "Default",
+                        "thresholdValue": null,
+                        "representation": "Blank",
+                        "text": "​"
+                      }
+                    ]
+                  }
+                },
+                "rightContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "none"
+                  }
+                },
+                "showBorder": true,
+                "secondaryContent": {
+                  "columnMatch": "Detail",
+                  "formatter": 1
+                }
+              }
+            },
+            "name": "inx-traffic-tiles",
+            "conditionalVisibility": {
+              "parameterName": "Workspace",
+              "comparison": "isNotEqualTo",
+              "value": ""
+            }
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let Pat = trim(@'\\s+', ```{Patterns}```);\nlet UsePatterns = strlen(Pat) > 0;\nlet Rx = strcat('(?i)(', replace_regex(Pat, @'\\s*[\\r\\n]+\\s*', ')|('), ')');\nlet RuleName = 'CVE2026142748';\nlet CveId = '2026-142748';\nlet Hit = (Url: string) { UsePatterns and (Url matches regex Rx or url_decode(url_decode(Url)) matches regex Rx) };\nlet Diag = AzureDiagnostics\n    | where TimeGenerated {TimeRange}\n    | where Category in~ ('ApplicationGatewayFirewallLog', 'ApplicationGatewayAccessLog',\n        'FrontDoorWebApplicationFirewallLog', 'FrontDoorAccessLog');\nunion isfuzzy=true\n    (datatable(TimeGenerated: datetime, Platform: string, Device: string, Signal: string, Action: string,\n        ClientIp: string, Host: string, Url: string, Detail: string)[]),\n    (AGWFirewallLogs | where TimeGenerated {TimeRange}\n        | extend Url = tostring(column_ifexists('RequestUri', '')), RuleId = tostring(column_ifexists('RuleId', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway WAF', Device = tostring(split(_ResourceId, '/')[-1]),\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('Action', '')), ClientIp = tostring(column_ifexists('ClientIp', '')),\n            Host = tostring(column_ifexists('Hostname', '')), Url,\n            Detail = strcat(RuleId, ': ', tostring(column_ifexists('Message', '')))),\n    (AGWAccessLogs | where TimeGenerated {TimeRange}\n        | extend Url = coalesce(tostring(column_ifexists('OriginalRequestUriWithArgs', '')), tostring(column_ifexists('RequestUri', '')))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway access log', Device = tostring(split(_ResourceId, '/')[-1]),\n            Signal = 'URL pattern', Action = strcat('HTTP ', tostring(column_ifexists('HttpStatus', ''))),\n            ClientIp = tostring(column_ifexists('ClientIp', '')), Host = tostring(column_ifexists('Host', '')), Url,\n            Detail = strcat('Backend: ', tostring(column_ifexists('ServerRouted', '')))),\n    (Diag | where Category =~ 'ApplicationGatewayFirewallLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', '')), RuleId = tostring(column_ifexists('ruleId_s', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway WAF', Device = Resource,\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('action_s', '')), ClientIp = tostring(column_ifexists('clientIp_s', '')),\n            Host = tostring(column_ifexists('hostname_s', '')), Url,\n            Detail = strcat(RuleId, ': ', tostring(column_ifexists('Message', '')))),\n    (Diag | where Category =~ 'ApplicationGatewayAccessLog'\n        | extend Url = coalesce(tostring(column_ifexists('originalRequestUriWithArgs_s', '')), tostring(column_ifexists('requestUri_s', '')))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway access log', Device = Resource, Signal = 'URL pattern',\n            Action = strcat('HTTP ', tostring(column_ifexists('httpStatus_d', real(null)))),\n            ClientIp = tostring(column_ifexists('clientIP_s', '')), Host = tostring(column_ifexists('host_s', '')), Url,\n            Detail = strcat('Backend: ', tostring(column_ifexists('serverRouted_s', '')))),\n    (Diag | where Category =~ 'FrontDoorWebApplicationFirewallLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', '')), RuleId = tostring(column_ifexists('ruleName_s', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Front Door WAF', Device = Resource,\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('action_s', '')), ClientIp = tostring(column_ifexists('clientIP_s', '')),\n            Host = tostring(column_ifexists('host_s', '')), Url,\n            Detail = strcat(RuleId, ' (policy ', tostring(column_ifexists('policy_s', '')), ')')),\n    (Diag | where Category =~ 'FrontDoorAccessLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', ''))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Front Door access log', Device = Resource, Signal = 'URL pattern',\n            Action = strcat('HTTP ', coalesce(tostring(column_ifexists('httpStatusCode_s', '')), tostring(column_ifexists('httpStatusCode_d', real(null))))),\n            ClientIp = coalesce(tostring(column_ifexists('clientIp_s', '')), tostring(column_ifexists('clientIP_s', ''))),\n            Host = tostring(column_ifexists('hostName_s', '')), Url,\n            Detail = strcat('Origin: ', tostring(column_ifexists('originName_s', '')))),\n    (AZFWApplicationRule | where TimeGenerated {TimeRange}\n        | extend Url = tostring(column_ifexists('TargetUrl', ''))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Azure Firewall', Device = tostring(split(_ResourceId, '/')[-1]), Signal = 'URL pattern',\n            Action, ClientIp = SourceIp, Host = Fqdn, Url, Detail = strcat('Rule: ', column_ifexists('Policy', ''), ' / ', column_ifexists('Rule', ''))),\n    (AZFWIdpsSignature | where TimeGenerated {TimeRange}\n        | where Description contains CveId\n        | project TimeGenerated, Platform = 'Azure Firewall', Device = tostring(split(_ResourceId, '/')[-1]), Signal = 'IDPS signature',\n            Action, ClientIp = SourceIp, Host = strcat(DestinationIp, ':', DestinationPort), Url = '',\n            Detail = strcat('Signature ', SignatureId, ' (severity ', Severity, '): ', Description)),\n    (CommonSecurityLog | where TimeGenerated {TimeRange}\n        | where DeviceVendor in~ ('Palo Alto Networks', 'Check Point', 'CheckPoint', 'Check Point Software Technologies')\n        | extend Url = tostring(column_ifexists('RequestURL', '')),\n            Named = strcat_delim(' ', column_ifexists('Activity', ''), column_ifexists('Message', ''),\n                column_ifexists('DeviceEventClassID', ''), column_ifexists('DeviceEventCategory', ''),\n                column_ifexists('AdditionalExtensions', '')) contains CveId\n        | where Named or Hit(Url)\n        | project TimeGenerated, Platform = iff(DeviceVendor startswith 'Palo', 'Palo Alto', 'Check Point'), Device = DeviceName,\n            Signal = iff(Named, 'Threat signature', 'URL pattern'), Action = DeviceAction, ClientIp = SourceIP,\n            Host = DestinationIP, Url, Detail = strcat_delim(' · ', Activity, DeviceEventClassID, Message))\n| summarize Hits = count() by bin(TimeGenerated, {TimeRange:grain}), Platform",
+              "size": 0,
+              "title": "Matching requests over time",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "timechart",
+              "timeContextFromParameter": "TimeRange",
+              "timeContext": {
+                "durationMs": 86400000
+              },
+              "noDataMessage": "Nothing matched in the time range."
+            },
+            "name": "inx-traffic-chart",
+            "conditionalVisibility": {
+              "parameterName": "Workspace",
+              "comparison": "isNotEqualTo",
+              "value": ""
+            }
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let Pat = trim(@'\\s+', ```{Patterns}```);\nlet UsePatterns = strlen(Pat) > 0;\nlet Rx = strcat('(?i)(', replace_regex(Pat, @'\\s*[\\r\\n]+\\s*', ')|('), ')');\nlet RuleName = 'CVE2026142748';\nlet CveId = '2026-142748';\nlet Hit = (Url: string) { UsePatterns and (Url matches regex Rx or url_decode(url_decode(Url)) matches regex Rx) };\nlet Diag = AzureDiagnostics\n    | where TimeGenerated {TimeRange}\n    | where Category in~ ('ApplicationGatewayFirewallLog', 'ApplicationGatewayAccessLog',\n        'FrontDoorWebApplicationFirewallLog', 'FrontDoorAccessLog');\nunion isfuzzy=true\n    (datatable(TimeGenerated: datetime, Platform: string, Device: string, Signal: string, Action: string,\n        ClientIp: string, Host: string, Url: string, Detail: string)[]),\n    (AGWFirewallLogs | where TimeGenerated {TimeRange}\n        | extend Url = tostring(column_ifexists('RequestUri', '')), RuleId = tostring(column_ifexists('RuleId', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway WAF', Device = tostring(split(_ResourceId, '/')[-1]),\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('Action', '')), ClientIp = tostring(column_ifexists('ClientIp', '')),\n            Host = tostring(column_ifexists('Hostname', '')), Url,\n            Detail = strcat(RuleId, ': ', tostring(column_ifexists('Message', '')))),\n    (AGWAccessLogs | where TimeGenerated {TimeRange}\n        | extend Url = coalesce(tostring(column_ifexists('OriginalRequestUriWithArgs', '')), tostring(column_ifexists('RequestUri', '')))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway access log', Device = tostring(split(_ResourceId, '/')[-1]),\n            Signal = 'URL pattern', Action = strcat('HTTP ', tostring(column_ifexists('HttpStatus', ''))),\n            ClientIp = tostring(column_ifexists('ClientIp', '')), Host = tostring(column_ifexists('Host', '')), Url,\n            Detail = strcat('Backend: ', tostring(column_ifexists('ServerRouted', '')))),\n    (Diag | where Category =~ 'ApplicationGatewayFirewallLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', '')), RuleId = tostring(column_ifexists('ruleId_s', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway WAF', Device = Resource,\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('action_s', '')), ClientIp = tostring(column_ifexists('clientIp_s', '')),\n            Host = tostring(column_ifexists('hostname_s', '')), Url,\n            Detail = strcat(RuleId, ': ', tostring(column_ifexists('Message', '')))),\n    (Diag | where Category =~ 'ApplicationGatewayAccessLog'\n        | extend Url = coalesce(tostring(column_ifexists('originalRequestUriWithArgs_s', '')), tostring(column_ifexists('requestUri_s', '')))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway access log', Device = Resource, Signal = 'URL pattern',\n            Action = strcat('HTTP ', tostring(column_ifexists('httpStatus_d', real(null)))),\n            ClientIp = tostring(column_ifexists('clientIP_s', '')), Host = tostring(column_ifexists('host_s', '')), Url,\n            Detail = strcat('Backend: ', tostring(column_ifexists('serverRouted_s', '')))),\n    (Diag | where Category =~ 'FrontDoorWebApplicationFirewallLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', '')), RuleId = tostring(column_ifexists('ruleName_s', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Front Door WAF', Device = Resource,\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('action_s', '')), ClientIp = tostring(column_ifexists('clientIP_s', '')),\n            Host = tostring(column_ifexists('host_s', '')), Url,\n            Detail = strcat(RuleId, ' (policy ', tostring(column_ifexists('policy_s', '')), ')')),\n    (Diag | where Category =~ 'FrontDoorAccessLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', ''))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Front Door access log', Device = Resource, Signal = 'URL pattern',\n            Action = strcat('HTTP ', coalesce(tostring(column_ifexists('httpStatusCode_s', '')), tostring(column_ifexists('httpStatusCode_d', real(null))))),\n            ClientIp = coalesce(tostring(column_ifexists('clientIp_s', '')), tostring(column_ifexists('clientIP_s', ''))),\n            Host = tostring(column_ifexists('hostName_s', '')), Url,\n            Detail = strcat('Origin: ', tostring(column_ifexists('originName_s', '')))),\n    (AZFWApplicationRule | where TimeGenerated {TimeRange}\n        | extend Url = tostring(column_ifexists('TargetUrl', ''))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Azure Firewall', Device = tostring(split(_ResourceId, '/')[-1]), Signal = 'URL pattern',\n            Action, ClientIp = SourceIp, Host = Fqdn, Url, Detail = strcat('Rule: ', column_ifexists('Policy', ''), ' / ', column_ifexists('Rule', ''))),\n    (AZFWIdpsSignature | where TimeGenerated {TimeRange}\n        | where Description contains CveId\n        | project TimeGenerated, Platform = 'Azure Firewall', Device = tostring(split(_ResourceId, '/')[-1]), Signal = 'IDPS signature',\n            Action, ClientIp = SourceIp, Host = strcat(DestinationIp, ':', DestinationPort), Url = '',\n            Detail = strcat('Signature ', SignatureId, ' (severity ', Severity, '): ', Description)),\n    (CommonSecurityLog | where TimeGenerated {TimeRange}\n        | where DeviceVendor in~ ('Palo Alto Networks', 'Check Point', 'CheckPoint', 'Check Point Software Technologies')\n        | extend Url = tostring(column_ifexists('RequestURL', '')),\n            Named = strcat_delim(' ', column_ifexists('Activity', ''), column_ifexists('Message', ''),\n                column_ifexists('DeviceEventClassID', ''), column_ifexists('DeviceEventCategory', ''),\n                column_ifexists('AdditionalExtensions', '')) contains CveId\n        | where Named or Hit(Url)\n        | project TimeGenerated, Platform = iff(DeviceVendor startswith 'Palo', 'Palo Alto', 'Check Point'), Device = DeviceName,\n            Signal = iff(Named, 'Threat signature', 'URL pattern'), Action = DeviceAction, ClientIp = SourceIP,\n            Host = DestinationIP, Url, Detail = strcat_delim(' · ', Activity, DeviceEventClassID, Message))\n| summarize Hits = count(), Platforms = strcat_array(make_set(Platform), ', '), Signals = strcat_array(make_set(Signal), ', '),\n    Actions = strcat_array(make_set(Action, 10), ', '), Hosts = strcat_array(make_set(Host, 10), ', '),\n    First = min(TimeGenerated), Last = max(TimeGenerated), Example = take_any(Url)\n    by ClientIp\n| order by Hits desc",
+              "size": 0,
+              "title": "By client IP",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "timeContextFromParameter": "TimeRange",
+              "timeContext": {
+                "durationMs": 86400000
+              },
+              "noDataMessage": "Nothing matched in the time range.",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "formatters": [],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "ClientIp",
+                    "label": "Client IP"
+                  }
+                ]
+              }
+            },
+            "name": "inx-traffic-clients",
+            "conditionalVisibility": {
+              "parameterName": "Workspace",
+              "comparison": "isNotEqualTo",
+              "value": ""
+            }
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let Pat = trim(@'\\s+', ```{Patterns}```);\nlet UsePatterns = strlen(Pat) > 0;\nlet Rx = strcat('(?i)(', replace_regex(Pat, @'\\s*[\\r\\n]+\\s*', ')|('), ')');\nlet RuleName = 'CVE2026142748';\nlet CveId = '2026-142748';\nlet Hit = (Url: string) { UsePatterns and (Url matches regex Rx or url_decode(url_decode(Url)) matches regex Rx) };\nlet Diag = AzureDiagnostics\n    | where TimeGenerated {TimeRange}\n    | where Category in~ ('ApplicationGatewayFirewallLog', 'ApplicationGatewayAccessLog',\n        'FrontDoorWebApplicationFirewallLog', 'FrontDoorAccessLog');\nunion isfuzzy=true\n    (datatable(TimeGenerated: datetime, Platform: string, Device: string, Signal: string, Action: string,\n        ClientIp: string, Host: string, Url: string, Detail: string)[]),\n    (AGWFirewallLogs | where TimeGenerated {TimeRange}\n        | extend Url = tostring(column_ifexists('RequestUri', '')), RuleId = tostring(column_ifexists('RuleId', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway WAF', Device = tostring(split(_ResourceId, '/')[-1]),\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('Action', '')), ClientIp = tostring(column_ifexists('ClientIp', '')),\n            Host = tostring(column_ifexists('Hostname', '')), Url,\n            Detail = strcat(RuleId, ': ', tostring(column_ifexists('Message', '')))),\n    (AGWAccessLogs | where TimeGenerated {TimeRange}\n        | extend Url = coalesce(tostring(column_ifexists('OriginalRequestUriWithArgs', '')), tostring(column_ifexists('RequestUri', '')))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway access log', Device = tostring(split(_ResourceId, '/')[-1]),\n            Signal = 'URL pattern', Action = strcat('HTTP ', tostring(column_ifexists('HttpStatus', ''))),\n            ClientIp = tostring(column_ifexists('ClientIp', '')), Host = tostring(column_ifexists('Host', '')), Url,\n            Detail = strcat('Backend: ', tostring(column_ifexists('ServerRouted', '')))),\n    (Diag | where Category =~ 'ApplicationGatewayFirewallLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', '')), RuleId = tostring(column_ifexists('ruleId_s', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway WAF', Device = Resource,\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('action_s', '')), ClientIp = tostring(column_ifexists('clientIp_s', '')),\n            Host = tostring(column_ifexists('hostname_s', '')), Url,\n            Detail = strcat(RuleId, ': ', tostring(column_ifexists('Message', '')))),\n    (Diag | where Category =~ 'ApplicationGatewayAccessLog'\n        | extend Url = coalesce(tostring(column_ifexists('originalRequestUriWithArgs_s', '')), tostring(column_ifexists('requestUri_s', '')))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Application Gateway access log', Device = Resource, Signal = 'URL pattern',\n            Action = strcat('HTTP ', tostring(column_ifexists('httpStatus_d', real(null)))),\n            ClientIp = tostring(column_ifexists('clientIP_s', '')), Host = tostring(column_ifexists('host_s', '')), Url,\n            Detail = strcat('Backend: ', tostring(column_ifexists('serverRouted_s', '')))),\n    (Diag | where Category =~ 'FrontDoorWebApplicationFirewallLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', '')), RuleId = tostring(column_ifexists('ruleName_s', ''))\n        | where RuleId has RuleName or Hit(Url)\n        | project TimeGenerated, Platform = 'Front Door WAF', Device = Resource,\n            Signal = iff(RuleId has RuleName, 'WAF custom rule', 'URL pattern'),\n            Action = tostring(column_ifexists('action_s', '')), ClientIp = tostring(column_ifexists('clientIP_s', '')),\n            Host = tostring(column_ifexists('host_s', '')), Url,\n            Detail = strcat(RuleId, ' (policy ', tostring(column_ifexists('policy_s', '')), ')')),\n    (Diag | where Category =~ 'FrontDoorAccessLog'\n        | extend Url = tostring(column_ifexists('requestUri_s', ''))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Front Door access log', Device = Resource, Signal = 'URL pattern',\n            Action = strcat('HTTP ', coalesce(tostring(column_ifexists('httpStatusCode_s', '')), tostring(column_ifexists('httpStatusCode_d', real(null))))),\n            ClientIp = coalesce(tostring(column_ifexists('clientIp_s', '')), tostring(column_ifexists('clientIP_s', ''))),\n            Host = tostring(column_ifexists('hostName_s', '')), Url,\n            Detail = strcat('Origin: ', tostring(column_ifexists('originName_s', '')))),\n    (AZFWApplicationRule | where TimeGenerated {TimeRange}\n        | extend Url = tostring(column_ifexists('TargetUrl', ''))\n        | where Hit(Url)\n        | project TimeGenerated, Platform = 'Azure Firewall', Device = tostring(split(_ResourceId, '/')[-1]), Signal = 'URL pattern',\n            Action, ClientIp = SourceIp, Host = Fqdn, Url, Detail = strcat('Rule: ', column_ifexists('Policy', ''), ' / ', column_ifexists('Rule', ''))),\n    (AZFWIdpsSignature | where TimeGenerated {TimeRange}\n        | where Description contains CveId\n        | project TimeGenerated, Platform = 'Azure Firewall', Device = tostring(split(_ResourceId, '/')[-1]), Signal = 'IDPS signature',\n            Action, ClientIp = SourceIp, Host = strcat(DestinationIp, ':', DestinationPort), Url = '',\n            Detail = strcat('Signature ', SignatureId, ' (severity ', Severity, '): ', Description)),\n    (CommonSecurityLog | where TimeGenerated {TimeRange}\n        | where DeviceVendor in~ ('Palo Alto Networks', 'Check Point', 'CheckPoint', 'Check Point Software Technologies')\n        | extend Url = tostring(column_ifexists('RequestURL', '')),\n            Named = strcat_delim(' ', column_ifexists('Activity', ''), column_ifexists('Message', ''),\n                column_ifexists('DeviceEventClassID', ''), column_ifexists('DeviceEventCategory', ''),\n                column_ifexists('AdditionalExtensions', '')) contains CveId\n        | where Named or Hit(Url)\n        | project TimeGenerated, Platform = iff(DeviceVendor startswith 'Palo', 'Palo Alto', 'Check Point'), Device = DeviceName,\n            Signal = iff(Named, 'Threat signature', 'URL pattern'), Action = DeviceAction, ClientIp = SourceIP,\n            Host = DestinationIP, Url, Detail = strcat_delim(' · ', Activity, DeviceEventClassID, Message))\n| order by TimeGenerated desc\n| take 1000",
+              "size": 0,
+              "title": "Matching requests (latest 1,000)",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "timeContextFromParameter": "TimeRange",
+              "timeContext": {
+                "durationMs": 86400000
+              },
+              "noDataMessage": "Nothing matched in the time range.",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Signal",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "URL pattern",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "WAF custom rule",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "IDPS signature",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Threat signature",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "Blank",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "TimeGenerated",
+                    "label": "Time"
+                  },
+                  {
+                    "columnId": "ClientIp",
+                    "label": "Client IP"
+                  }
+                ]
+              }
+            },
+            "name": "inx-traffic-events",
+            "conditionalVisibility": {
+              "parameterName": "Workspace",
+              "comparison": "isNotEqualTo",
+              "value": ""
+            }
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "**Where each source can see the attack:**\n\n- **WAF logs** (Application Gateway and Front Door) see every request. A *WAF custom rule* row means the rule fired;\n  its **Action** shows whether it blocked (*Blocked*, *Block*) or only logged (*Detected*, *Log*, in Detection mode).\n- **Access logs** show requests that reached the gateway. A *URL pattern* match with an HTTP status other than 403\n  most likely got through to the backend.\n- **Azure Firewall** sees URLs only for plain HTTP, or for HTTPS with TLS inspection (Premium), through application\n  rules. IDPS (Premium) rows appear only once Microsoft publishes a signature that names the CVE.\n- **Palo Alto and Check Point** report URLs and threat names through their CEF logs, if URL filtering and threat\n  prevention logging are on and TLS is decrypted.\n\nThe match runs on the URL as logged, and again after decoding it twice (as the WAF rule does). Logs must be sent to\nthe selected workspaces: Application Gateway and Front Door diagnostic settings with the access and WAF logs, and\nAzure Firewall with the resource-specific `AZFW*` tables.",
+              "style": "info"
+            },
+            "name": "inx-traffic-note"
+          }
+        ]
+      },
+      "name": "inx-tab-traffic",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "traffic"
+      }
+    }
+  ],
+  "fallbackResourceIds": [
+    "Azure Monitor"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}
