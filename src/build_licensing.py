@@ -165,9 +165,26 @@ OTHER = "Other"
 # Suite. Microsoft 365 E5 Security and E5 Compliance are now sold as the Defender Suite and the Purview Suite. Microsoft 365 E7 is Microsoft 365 E5, Microsoft 365 Copilot, Microsoft Entra
 # Suite and Microsoft Agent 365. Teams is handled in the script, because whether a suite includes it depends on the
 # variant (the "no Teams" suites do not).
+# Frontline: Microsoft 365 F1 and F3 include Entra ID P1, Intune Plan 1 and Purview Information Protection P1 (the
+# frontline Enterprise Mobility + Security E3); F3 adds Office 365 F3 (an Exchange Online Kiosk mailbox, the Office
+# web and mobile apps) and Windows Enterprise E3. The Business plans are capped at 300 users: Standard adds the
+# desktop apps to Basic, and Premium adds Entra ID P1, Intune Plan 1, Defender for Business, Defender for Office 365
+# Plan 1, Information Protection P1 and Exchange Online Archiving to Standard.
+_O365_F3 = r"Exchange Online Kiosk|SharePoint Online Kiosk"
+_M365_F1 = (r"Entra ID P1|Azure Active Directory Premium P1|Intune Plan 1|^(Microsoft )?Intune$"
+            r"|Azure Information Protection Plan 1|Information Protection P1|Enterprise Mobility \+ Security E3")
+_M365_F3 = (_M365_F1 + "|" + _O365_F3 + r"|Office 365 F3\b|Microsoft 365 F1\b|Windows 1\d(/11)? Enterprise E3"
+            r"|Windows Enterprise E3")
+_BUSINESS_BASIC = r"Exchange Online \(Plan 1\)|Exchange Online Kiosk|SharePoint Online \(Plan 1\)|Office 365 F3\b"
+_BUSINESS_STANDARD = _BUSINESS_BASIC + r"|Microsoft 365 Business Basic|Microsoft 365 Apps for Business"
+_BUSINESS_PREMIUM = (_BUSINESS_STANDARD + "|" + _M365_F1 + r"|Microsoft 365 Business Standard|Defender for Business"
+                     r"|Defender for Office 365 \(Plan 1\)|Exchange Online Archiving")
+_O365_E1 = r"Exchange Online \(Plan 1\)|Exchange Online Kiosk|SharePoint Online \(Plan 1\)|Office 365 F3\b"
 _O365_E3 = (r"Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk"
-            r"|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)")
-_M365_E3 = (_O365_E3 + r"|Office 365 E3\b|Microsoft 365 F[13]\b|Entra ID P1|Azure Active Directory Premium P1"
+            r"|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Exchange Online Archiving"
+            r"|Microsoft 365 Business (Basic|Standard)")
+_M365_E3 = (_O365_E3 + r"|Office 365 E3\b|Microsoft 365 F[13]\b|Microsoft 365 Business Premium|Defender for Business"
+            r"|Entra ID P1|Azure Active Directory Premium P1"
             r"|Enterprise Mobility \+ Security E3|Intune Plan 1|^(Microsoft )?Intune$|Windows 1\d(/11)? Enterprise E3"
             r"|Windows Enterprise E3|Azure Information Protection Plan 1|Defender for Endpoint P1|Intune Plan 2"
             r"|Intune Advanced Analytics|Remote Help")
@@ -178,6 +195,13 @@ _M365_E5 = (_M365_E3 + "|" + _O365_E5 + r"|Office 365 E5\b|Microsoft 365 E3\b|En
             r"|Defender Suite|Purview Suite|Intune Suite|Endpoint Privilege Management|Cloud PKI"
             r"|Microsoft 365 E5 (Security|Compliance)|Windows 1\d(/11)? Enterprise E5|Windows Enterprise E5")
 SUITE_COVERS = {
+    "Office 365 F3": _O365_F3,
+    "Microsoft 365 F1": _M365_F1,
+    "Microsoft 365 F3": _M365_F3,
+    "Microsoft 365 Business Basic": _BUSINESS_BASIC,
+    "Microsoft 365 Business Standard": _BUSINESS_STANDARD,
+    "Microsoft 365 Business Premium": _BUSINESS_PREMIUM,
+    "Office 365 E1": _O365_E1,
     "Office 365 E3": _O365_E3,
     "Microsoft 365 E3": _M365_E3,
     "Office 365 E5": _O365_E5,
@@ -212,6 +236,10 @@ LICENSE_INCLUDES = [
     (r"Intune Suite", r"Intune Advanced Analytics|Remote Help|Endpoint Privilege Management|Cloud PKI"),
     (r"Defender Suite|Microsoft 365 E5 Security", r"Defender for (Office 365|Endpoint|Identity|Cloud Apps)|Cloud App Security"),
     (r"Purview Suite|Microsoft 365 E5 Compliance", r"Information Protection|Office 365 Advanced Compliance"),
+    (r"F5 Security \+ Compliance", r"F5 Security Add-on|F5 Compliance Add-on"),
+    (r"F5 Security", r"Defender for (Office 365|Endpoint|Identity|Cloud Apps)|Cloud App Security|Entra ID P2"
+                     r"|Azure Active Directory Premium P2"),
+    (r"F5 Security \+ Compliance|F5 Compliance", r"Information Protection|Office 365 Advanced Compliance"),
 ]
 
 # List prices (RRP): US dollars per user per month on an annual commitment, as checked on 2026-12-17. Used to cost the
@@ -233,7 +261,8 @@ LIST_PRICES = [
     (r"^Office 365 E5$", 41.00, "ms"), (r"^Office 365 E5" + _NT, 32.45, "ms"),
     (r"^Office 365 E3$", 26.00, "ms"), (r"^Office 365 E3" + _NT, 17.45, "ms"),
     (r"^Office 365 E1$", 10.00, "ms"), (r"^Office 365 E1" + _NT, 6.79, "ms"),
-    (r"^Microsoft 365 F3$", 10.00, "ms"), (r"^Microsoft 365 F1$", 3.00, "ms"),
+    (r"^Microsoft 365 F3$", 10.00, "ms"), (r"^Microsoft 365 F3" + _NT, 8.93, "ms"),
+    (r"^Microsoft 365 F1$", 3.00, "ms"), (r"^Microsoft 365 F1" + _NT, 2.50, "ms"),
     (r"^Microsoft 365 Business Basic$", 7.00, "ms"), (r"^Microsoft 365 Business Basic" + _NT, 5.40, "ms"),
     (r"^Microsoft 365 Business Standard$", 14.00, "ms"), (r"^Microsoft 365 Business Standard" + _NT, 10.79, "ms"),
     (r"^Microsoft 365 Business Premium$", 22.00, "ms"), (r"^Microsoft 365 Business Premium" + _NT, 18.79, "ms"),
@@ -259,6 +288,12 @@ assert all(src in PRICE_SOURCES for _, _, src in LIST_PRICES)
 # would replace at least one licence the user pays for separately, judged by SUITE_COVERS above.
 SUITE_UPGRADES = {
     "No suite": ["Microsoft 365 E3", "Microsoft 365 E5"],
+    "Microsoft 365 F1": ["Microsoft 365 F3", "Microsoft 365 E3"],
+    "Office 365 F3": ["Microsoft 365 F3", "Microsoft 365 E3"],
+    "Microsoft 365 F3": ["Microsoft 365 E3"],
+    "Microsoft 365 Business Basic": ["Microsoft 365 Business Standard", "Microsoft 365 Business Premium", "Microsoft 365 E3"],
+    "Microsoft 365 Business Standard": ["Microsoft 365 Business Premium", "Microsoft 365 E3"],
+    "Microsoft 365 Business Premium": ["Microsoft 365 E3", "Microsoft 365 E5"],
     "Office 365 E1": ["Office 365 E3", "Microsoft 365 E3", "Microsoft 365 E5"],
     "Office 365 E3": ["Microsoft 365 E3", "Office 365 E5", "Microsoft 365 E5", "Microsoft 365 E7"],
     "Microsoft 365 E3": ["Microsoft 365 E5", "Microsoft 365 E7"],
@@ -267,6 +302,10 @@ SUITE_UPGRADES = {
 }
 # What a move to each suite brings that the user may not have today, in a line, for the consolidation options.
 SUITE_ADDS = {
+    "Microsoft 365 F3": "An Exchange Online Kiosk mailbox (2 GB), the Office web and mobile apps, Windows Enterprise E3",
+    "Microsoft 365 Business Standard": "Desktop Office apps (Microsoft 365 Apps for business), webinars, Bookings",
+    "Microsoft 365 Business Premium": "Entra ID P1, Intune Plan 1, Defender for Business, Defender for Office 365 P1, "
+                                      "Purview Information Protection P1 (300 users at most)",
     "Office 365 E3": "Exchange Online Plan 2, SharePoint Plan 2, Microsoft 365 Apps",
     "Microsoft 365 E3": "Entra ID P1, Intune Plan 1, Windows Enterprise E3, Defender for Endpoint P1, Purview Information Protection P1",
     "Office 365 E5": "Defender for Office 365 P2, Teams Phone, Audio Conferencing, Power BI Pro, Purview eDiscovery Premium",
