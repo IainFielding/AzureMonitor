@@ -22,6 +22,7 @@ python src/build_routing.py
 python src/build_avs.py
 python src/build_sentinel.py
 python src/build_privileged_access.py
+python src/build_licensing.py
 python src/build_expiry.py
 python src/build_internet_exposure.py
 python src/build_availability.py
