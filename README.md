@@ -6,7 +6,7 @@ Enterprise Scale (Azure Landing Zone) deployment. They are built for a **Virtual
 There are two kinds of workbook:
 
 - **Dashboards** show the state of the whole estate, for routine checks. These are *Platform health*,
-  *Backup & Recovery*, *Azure VMware Solution*, *Microsoft Sentinel operations*, *Privileged access* and
+  *Backup & Recovery*, *Azure VMware Solution*, *Microsoft Sentinel operations*, *Privileged access*, *Microsoft 365 licensing* and
   *Expiry and renewals*, *Internet exposure*, *FinOps hubs*, *Azure Policy compliance*, *Public IP addresses*, *Azure Bastion*, *Azure Firewall*, *DNS*,
   *Cloud Center of Excellence* and *Well-Architected Framework*. The *Monthly availability report* is a dashboard laid out to print, for service reviews.
 - **Troubleshooters** each answer one question. You type in what you know (an IP, a name, a user, a correlation
@@ -23,6 +23,7 @@ Each workbook has a reference page in [docs/](docs/README.md) listing every tab 
 | [Azure VMware Solution](workbook/avs.workbook.json) | Dashboard | Are the private clouds healthy, do they have room to grow, are they connected and monitored, and what are vCenter, ESXi and NSX reporting? | VMware / AVS team, platform operations |
 | [Microsoft Sentinel operations](workbook/sentinel.workbook.json) | Dashboard | Is Sentinel collecting what it should, are its detections and automation running, is the incident queue being worked, what does it cost, and is Purview data arriving? | The team that runs Sentinel, SOC leads |
 | [Privileged access](workbook/privileged-access.workbook.json) | Dashboard | Who is using privileged access, were the activations properly approved, what was granted outside PIM, and do admins sign in safely? | Identity and security owners, auditors |
+| [Microsoft 365 licensing](workbook/m365-licensing.workbook.json) | Dashboard | How have user licences moved: what was assigned and removed by product, how far each rose and fell, who moved between suites (E3, E5, E7), and who gained or lost Copilot and Power Platform licences? With the [licence position script](scripts/m365-licensing/README.md), the 12-month high-water mark of every user licence for a renegotiation | Licensing and procurement, identity owners |
 | [Expiry and renewals](workbook/expiry.workbook.json) | Dashboard | What expires or retires in the next 90 days: certificates, Key Vault objects, storage keys, AVD registration tokens, policy exemptions, service retirements, planned maintenance, reservations and savings plans? | Platform operations, FinOps |
 | [Internet exposure: CVE-2026-142748](workbook/internet-exposure.workbook.json) | Dashboard | Which Application Gateways, Front Doors and API Management instances face the internet, does each WAF have the CVE-2026-142748 custom rule in Prevention mode, what else has a public IP address, and has anyone tried the attack? | Security owners, network team, incident response |
 | [FinOps hubs](workbook/finops-hubs.workbook.json) | Dashboard | Are the FinOps hubs (FinOps toolkit v15) healthy and up to date, are the Cost Management exports landing, are the Data Factory pipelines and triggers running, and is Azure Data Explorer ingesting and holding current data? | FinOps team, platform operations |
@@ -134,7 +135,7 @@ them) so new resources are included automatically:
 | Azure Virtual Desktop (`WVD*`) | Each host pool's and AVD workspace's diagnostic setting | Azure Virtual Desktop: one user, AVD disconnections and Azure Firewall, Platform health |
 | Azure Firewall metrics (`AzureMetrics`), category *AllMetrics* | Each firewall's diagnostic setting | AVD disconnections and Azure Firewall |
 | Session host performance (`Perf` or `InsightsMetrics`), including `LogicalDisk(*)` free space (AVD Insights collects only C:, which misses the FSLogix profile disks), and FSLogix / User Profile Service and System (low disk warning, event 2013) events (`Event`) | Data collection rules on the session hosts | Azure Virtual Desktop: one user, Platform health (AVD disk space) |
-| Entra ID sign-in and audit logs (`SigninLogs`, `AuditLogs`, …) | Entra ID diagnostic settings | Azure Virtual Desktop: one user, Platform health (Identity), Privileged access (including `AADNonInteractiveUserSignInLogs` for break-glass accounts) |
+| Entra ID sign-in and audit logs (`SigninLogs`, `AuditLogs`, …) | Entra ID diagnostic settings | Azure Virtual Desktop: one user, Platform health (Identity), Privileged access (including `AADNonInteractiveUserSignInLogs` for break-glass accounts), Microsoft 365 licensing (`AuditLogs`, kept for at least 12 months for the high-water marks) |
 | DDoS Protection notifications, mitigation reports and flow logs (`AzureDiagnostics`) | Each public IP's diagnostic setting (only IPs with DDoS Network or IP Protection log anything) | Public IP addresses (*DDoS protection*) |
 | Bastion audit logs (`MicrosoftAzureBastionAuditLogs`, or `AzureDiagnostics` category *BastionAuditLogs*) | Each Bastion host's diagnostic setting | Azure Bastion (*Sessions*, concurrent sessions) |
 | Query audit (`LAQueryLogs`) | The workspace's own diagnostic setting, category *Audit* | Log Analytics: cost and noise (*Who reads it*) |
@@ -373,6 +374,28 @@ Set **Break-glass accounts** (a regular expression of their user principal names
 accounts, the **Admin account pattern**. A *rushed* approval is one decided within 2 minutes of the request (change it
 at the top). Logs record changes, not standing state: a role held permanently and not touched in the time range
 does not appear, because the current members of an Entra ID role are only in Microsoft Graph.
+
+## Microsoft 365 licensing workbook
+
+**How have user licences moved?** [workbook/m365-licensing.workbook.json](workbook/m365-licensing.workbook.json).
+It reads licence changes from the Entra ID audit log (`AuditLogs`), so it needs the workspace that receives it, and
+it shows history only as far back as the workspace keeps that table. Pick a time range up to 12 months.
+
+| Tab | Data source | What it shows |
+|---|---|---|
+| Overview | Logs | Net change in suites, Copilot and agents, Power Platform and everything else, with licences assigned and removed and the people involved; deleted users whose licences cannot be counted; net change per week by category; suites and Copilot over time, relative to the start of the time range |
+| Products | Logs | For each product: assigned, removed, net change, how far it rose above and fell below its starting count; net change by month |
+| Suite moves | Logs | People moved from one suite to another (Office 365 E3 to Microsoft 365 E5, E5 to E7 and so on), and moves per month |
+| Copilot and Power Platform | Logs | Microsoft 365 Copilot, Agent 365, other Copilots, Power Apps, Power Automate, Power BI and Copilot Studio: changes by product and who assigned them, and every change |
+| Every change | Logs | Who assigns licences (people and the group-based licensing service), every licence change, deleted users with no licence history |
+
+The audit log records changes, not totals, and a workbook cannot read today's counts from Microsoft Graph, so the
+workbook shows movement only. For the **12-month high-water mark of every user licence**, for a renegotiation with
+Microsoft, run [scripts/m365-licensing/Get-M365LicensePosition.ps1](scripts/m365-licensing/README.md). It replays the
+same history, from the same query, backwards from today's counts in Graph, and adds what each user holds: suites with
+their add-ons and standalone licences (Entra ID P2 and the like), licences paid for twice, and consolidation options
+(for example Microsoft 365 E3 + Power BI Pro to E5, or Visio Plan 1 alongside Plan 2), costed at Microsoft's US
+list prices or your own.
 
 ## Expiry and renewals workbook
 
@@ -845,6 +868,7 @@ python src/build_routing.py
 python src/build_avs.py
 python src/build_sentinel.py
 python src/build_privileged_access.py
+python src/build_licensing.py
 python src/build_expiry.py
 python src/build_internet_exposure.py
 python src/build_availability.py
@@ -860,7 +884,9 @@ python src/build_grafana.py
 python src/build_docs.py
 ```
 
-Commit the scripts and every generated JSON file (twenty-four workbooks, two dashboards). A check on every pull request regenerates them and fails
+Commit the scripts and every generated JSON file (twenty-five workbooks, two dashboards). `src/build_licensing.py` also
+writes the generated block of `scripts/m365-licensing/Get-M365LicensePosition.ps1` (product names, classification
+rules and the history query), so commit that too. A check on every pull request regenerates them and fails
 if the committed files differ.
 
 ## Licence

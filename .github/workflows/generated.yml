@@ -1,6 +1,7 @@
 # Keeps the generated files in step with the scripts that generate them.
 #
-# The workbook JSON and both Grafana dashboards are build output: nobody edits them by hand, and the
+# The workbook JSON, both Grafana dashboards and the generated block of the licence position script are
+# build output: nobody edits them by hand, and the
 # dashboards are derived from the workbook definition. This check regenerates all of them and fails when
 # the committed copies differ, which catches a forgotten regenerate, a hand edit, and a change to the
 # workbook that was not carried into the dashboards.
@@ -37,6 +38,7 @@ jobs:
           python3 src/build_avs.py
           python3 src/build_sentinel.py
           python3 src/build_privileged_access.py
+          python3 src/build_licensing.py
           python3 src/build_expiry.py
           python3 src/build_internet_exposure.py
           python3 src/build_availability.py
@@ -53,7 +55,7 @@ jobs:
 
       - name: Fail if the committed files differ
         run: |
-          if ! git diff --exit-code --stat -- workbook grafana docs || [ -n "$(git status --porcelain -- workbook grafana docs)" ]; then
+          if ! git diff --exit-code --stat -- workbook grafana docs scripts || [ -n "$(git status --porcelain -- workbook grafana docs scripts)" ]; then
             echo ""
             echo "::error::The generated files are out of date."
             echo "Run these and commit the result:"
@@ -70,6 +72,7 @@ jobs:
             echo "    python src/build_avs.py"
             echo "    python src/build_sentinel.py"
             echo "    python src/build_privileged_access.py"
+            echo "    python src/build_licensing.py"
             echo "    python src/build_expiry.py"
             echo "    python src/build_internet_exposure.py"
             echo "    python src/build_availability.py"
