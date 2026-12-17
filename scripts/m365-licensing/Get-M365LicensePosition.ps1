@@ -19,12 +19,14 @@
       Subscriptions.csv      Each subscription: quantity, status, start, next renewal or expiry, trial.
       Bundles.csv            Users grouped by their combination of suite and add-ons (E5 + Copilot, and so on).
       Consolidation.csv      For each combination of licences: the options that replace licences bought separately
-                             (keep the suite and drop what it includes, or move up to E3, E5 or E7), what each
+                             (keep the suite and drop what it includes, or move up: F1 to F3, Business Basic to
+                             Standard or Premium, any suite to E3, E5 or E7), what each
                              replaces, what is still needed, what it adds, how many users, and
                              the cost per year before and after, at list prices (RRP) or your own.
       PriceList.csv          Every product priced: list price (RRP) and its source, and a column for your price.
       Findings.csv           Users who could move to a bundle (E5 + Copilot to E7, E3 + E5 Security + E5 Compliance
-                             to E5), pay twice for what their suite includes, hold two suites, are disabled or
+                             to E5, separate F5 Security and F5 Compliance add-ons to the combined add-on), pay
+                             twice for what their suite includes, hold two suites, are disabled or
                              have not signed in.
       TenantSkus.csv         SKUs bought for the tenant rather than assigned to users (capacity), for completeness.
       Users.csv              Only with -IncludeUserDetail: one row per licensed user.
@@ -363,14 +365,27 @@ $Script:ProductRules = @(
 )
 $Script:OtherCategory = 'Other'
 $Script:SuiteCovers = [ordered]@{
-    'Office 365 E3' = 'Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)'
-    'Microsoft 365 E3' = 'Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Office 365 E3\b|Microsoft 365 F[13]\b|Entra ID P1|Azure Active Directory Premium P1|Enterprise Mobility \+ Security E3|Intune Plan 1|^(Microsoft )?Intune$|Windows 1\d(/11)? Enterprise E3|Windows Enterprise E3|Azure Information Protection Plan 1|Defender for Endpoint P1|Intune Plan 2|Intune Advanced Analytics|Remote Help'
-    'Office 365 E5' = 'Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Office 365 E3\b|Defender for Office 365|Teams Phone Standard|Audio Conferencing|Power BI Pro'
-    'Microsoft 365 E5' = 'Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Office 365 E3\b|Microsoft 365 F[13]\b|Entra ID P1|Azure Active Directory Premium P1|Enterprise Mobility \+ Security E3|Intune Plan 1|^(Microsoft )?Intune$|Windows 1\d(/11)? Enterprise E3|Windows Enterprise E3|Azure Information Protection Plan 1|Defender for Endpoint P1|Intune Plan 2|Intune Advanced Analytics|Remote Help|Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Office 365 E3\b|Defender for Office 365|Teams Phone Standard|Audio Conferencing|Power BI Pro|Office 365 E5\b|Microsoft 365 E3\b|Entra ID P2|Azure Active Directory Premium P2|Enterprise Mobility \+ Security E5|Defender for (Endpoint|Identity|Cloud Apps)|Cloud App Security|Azure Information Protection Premium P2|Office 365 Advanced Compliance|Defender Suite|Purview Suite|Intune Suite|Endpoint Privilege Management|Cloud PKI|Microsoft 365 E5 (Security|Compliance)|Windows 1\d(/11)? Enterprise E5|Windows Enterprise E5'
-    'Microsoft 365 E7' = 'Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Office 365 E3\b|Microsoft 365 F[13]\b|Entra ID P1|Azure Active Directory Premium P1|Enterprise Mobility \+ Security E3|Intune Plan 1|^(Microsoft )?Intune$|Windows 1\d(/11)? Enterprise E3|Windows Enterprise E3|Azure Information Protection Plan 1|Defender for Endpoint P1|Intune Plan 2|Intune Advanced Analytics|Remote Help|Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Office 365 E3\b|Defender for Office 365|Teams Phone Standard|Audio Conferencing|Power BI Pro|Office 365 E5\b|Microsoft 365 E3\b|Entra ID P2|Azure Active Directory Premium P2|Enterprise Mobility \+ Security E5|Defender for (Endpoint|Identity|Cloud Apps)|Cloud App Security|Azure Information Protection Premium P2|Office 365 Advanced Compliance|Defender Suite|Purview Suite|Intune Suite|Endpoint Privilege Management|Cloud PKI|Microsoft 365 E5 (Security|Compliance)|Windows 1\d(/11)? Enterprise E5|Windows Enterprise E5|Microsoft 365 E5\b|^Microsoft 365 Copilot$|Entra Suite|^Agent 365$|Entra ID Governance|Entra (Private|Internet) Access'
+    'Office 365 F3' = 'Exchange Online Kiosk|SharePoint Online Kiosk'
+    'Microsoft 365 F1' = 'Entra ID P1|Azure Active Directory Premium P1|Intune Plan 1|^(Microsoft )?Intune$|Azure Information Protection Plan 1|Information Protection P1|Enterprise Mobility \+ Security E3'
+    'Microsoft 365 F3' = 'Entra ID P1|Azure Active Directory Premium P1|Intune Plan 1|^(Microsoft )?Intune$|Azure Information Protection Plan 1|Information Protection P1|Enterprise Mobility \+ Security E3|Exchange Online Kiosk|SharePoint Online Kiosk|Office 365 F3\b|Microsoft 365 F1\b|Windows 1\d(/11)? Enterprise E3|Windows Enterprise E3'
+    'Microsoft 365 Business Basic' = 'Exchange Online \(Plan 1\)|Exchange Online Kiosk|SharePoint Online \(Plan 1\)|Office 365 F3\b'
+    'Microsoft 365 Business Standard' = 'Exchange Online \(Plan 1\)|Exchange Online Kiosk|SharePoint Online \(Plan 1\)|Office 365 F3\b|Microsoft 365 Business Basic|Microsoft 365 Apps for Business'
+    'Microsoft 365 Business Premium' = 'Exchange Online \(Plan 1\)|Exchange Online Kiosk|SharePoint Online \(Plan 1\)|Office 365 F3\b|Microsoft 365 Business Basic|Microsoft 365 Apps for Business|Entra ID P1|Azure Active Directory Premium P1|Intune Plan 1|^(Microsoft )?Intune$|Azure Information Protection Plan 1|Information Protection P1|Enterprise Mobility \+ Security E3|Microsoft 365 Business Standard|Defender for Business|Defender for Office 365 \(Plan 1\)|Exchange Online Archiving'
+    'Office 365 E1' = 'Exchange Online \(Plan 1\)|Exchange Online Kiosk|SharePoint Online \(Plan 1\)|Office 365 F3\b'
+    'Office 365 E3' = 'Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Exchange Online Archiving|Microsoft 365 Business (Basic|Standard)'
+    'Microsoft 365 E3' = 'Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Exchange Online Archiving|Microsoft 365 Business (Basic|Standard)|Office 365 E3\b|Microsoft 365 F[13]\b|Microsoft 365 Business Premium|Defender for Business|Entra ID P1|Azure Active Directory Premium P1|Enterprise Mobility \+ Security E3|Intune Plan 1|^(Microsoft )?Intune$|Windows 1\d(/11)? Enterprise E3|Windows Enterprise E3|Azure Information Protection Plan 1|Defender for Endpoint P1|Intune Plan 2|Intune Advanced Analytics|Remote Help'
+    'Office 365 E5' = 'Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Exchange Online Archiving|Microsoft 365 Business (Basic|Standard)|Office 365 E3\b|Defender for Office 365|Teams Phone Standard|Audio Conferencing|Power BI Pro'
+    'Microsoft 365 E5' = 'Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Exchange Online Archiving|Microsoft 365 Business (Basic|Standard)|Office 365 E3\b|Microsoft 365 F[13]\b|Microsoft 365 Business Premium|Defender for Business|Entra ID P1|Azure Active Directory Premium P1|Enterprise Mobility \+ Security E3|Intune Plan 1|^(Microsoft )?Intune$|Windows 1\d(/11)? Enterprise E3|Windows Enterprise E3|Azure Information Protection Plan 1|Defender for Endpoint P1|Intune Plan 2|Intune Advanced Analytics|Remote Help|Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Exchange Online Archiving|Microsoft 365 Business (Basic|Standard)|Office 365 E3\b|Defender for Office 365|Teams Phone Standard|Audio Conferencing|Power BI Pro|Office 365 E5\b|Microsoft 365 E3\b|Entra ID P2|Azure Active Directory Premium P2|Enterprise Mobility \+ Security E5|Defender for (Endpoint|Identity|Cloud Apps)|Cloud App Security|Azure Information Protection Premium P2|Office 365 Advanced Compliance|Defender Suite|Purview Suite|Intune Suite|Endpoint Privilege Management|Cloud PKI|Microsoft 365 E5 (Security|Compliance)|Windows 1\d(/11)? Enterprise E5|Windows Enterprise E5'
+    'Microsoft 365 E7' = 'Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Exchange Online Archiving|Microsoft 365 Business (Basic|Standard)|Office 365 E3\b|Microsoft 365 F[13]\b|Microsoft 365 Business Premium|Defender for Business|Entra ID P1|Azure Active Directory Premium P1|Enterprise Mobility \+ Security E3|Intune Plan 1|^(Microsoft )?Intune$|Windows 1\d(/11)? Enterprise E3|Windows Enterprise E3|Azure Information Protection Plan 1|Defender for Endpoint P1|Intune Plan 2|Intune Advanced Analytics|Remote Help|Office 365 E1\b|Office 365 F3|Microsoft 365 Apps|Exchange Online \(Plan [12]\)|Exchange Online Kiosk|SharePoint Online \(Plan [12]\)|Defender for Office 365 \(Plan 1\)|Exchange Online Archiving|Microsoft 365 Business (Basic|Standard)|Office 365 E3\b|Defender for Office 365|Teams Phone Standard|Audio Conferencing|Power BI Pro|Office 365 E5\b|Microsoft 365 E3\b|Entra ID P2|Azure Active Directory Premium P2|Enterprise Mobility \+ Security E5|Defender for (Endpoint|Identity|Cloud Apps)|Cloud App Security|Azure Information Protection Premium P2|Office 365 Advanced Compliance|Defender Suite|Purview Suite|Intune Suite|Endpoint Privilege Management|Cloud PKI|Microsoft 365 E5 (Security|Compliance)|Windows 1\d(/11)? Enterprise E5|Windows Enterprise E5|Microsoft 365 E5\b|^Microsoft 365 Copilot$|Entra Suite|^Agent 365$|Entra ID Governance|Entra (Private|Internet) Access'
 }
 $Script:SuiteUpgrades = [ordered]@{
     'No suite' = @('Microsoft 365 E3', 'Microsoft 365 E5')
+    'Microsoft 365 F1' = @('Microsoft 365 F3', 'Microsoft 365 E3')
+    'Office 365 F3' = @('Microsoft 365 F3', 'Microsoft 365 E3')
+    'Microsoft 365 F3' = @('Microsoft 365 E3')
+    'Microsoft 365 Business Basic' = @('Microsoft 365 Business Standard', 'Microsoft 365 Business Premium', 'Microsoft 365 E3')
+    'Microsoft 365 Business Standard' = @('Microsoft 365 Business Premium', 'Microsoft 365 E3')
+    'Microsoft 365 Business Premium' = @('Microsoft 365 E3', 'Microsoft 365 E5')
     'Office 365 E1' = @('Office 365 E3', 'Microsoft 365 E3', 'Microsoft 365 E5')
     'Office 365 E3' = @('Microsoft 365 E3', 'Office 365 E5', 'Microsoft 365 E5', 'Microsoft 365 E7')
     'Microsoft 365 E3' = @('Microsoft 365 E5', 'Microsoft 365 E7')
@@ -378,6 +393,9 @@ $Script:SuiteUpgrades = [ordered]@{
     'Microsoft 365 E5' = @('Microsoft 365 E7')
 }
 $Script:SuiteAdds = [ordered]@{
+    'Microsoft 365 F3' = 'An Exchange Online Kiosk mailbox (2 GB), the Office web and mobile apps, Windows Enterprise E3'
+    'Microsoft 365 Business Standard' = 'Desktop Office apps (Microsoft 365 Apps for business), webinars, Bookings'
+    'Microsoft 365 Business Premium' = 'Entra ID P1, Intune Plan 1, Defender for Business, Defender for Office 365 P1, Purview Information Protection P1 (300 users at most)'
     'Office 365 E3' = 'Exchange Online Plan 2, SharePoint Plan 2, Microsoft 365 Apps'
     'Microsoft 365 E3' = 'Entra ID P1, Intune Plan 1, Windows Enterprise E3, Defender for Endpoint P1, Purview Information Protection P1'
     'Office 365 E5' = 'Defender for Office 365 P2, Teams Phone, Audio Conferencing, Power BI Pro, Purview eDiscovery Premium'
@@ -402,6 +420,9 @@ $Script:LicenseIncludes = @(
     [pscustomobject]@{ Includer = 'Intune Suite'; Included = 'Intune Advanced Analytics|Remote Help|Endpoint Privilege Management|Cloud PKI' }
     [pscustomobject]@{ Includer = 'Defender Suite|Microsoft 365 E5 Security'; Included = 'Defender for (Office 365|Endpoint|Identity|Cloud Apps)|Cloud App Security' }
     [pscustomobject]@{ Includer = 'Purview Suite|Microsoft 365 E5 Compliance'; Included = 'Information Protection|Office 365 Advanced Compliance' }
+    [pscustomobject]@{ Includer = 'F5 Security \+ Compliance'; Included = 'F5 Security Add-on|F5 Compliance Add-on' }
+    [pscustomobject]@{ Includer = 'F5 Security'; Included = 'Defender for (Office 365|Endpoint|Identity|Cloud Apps)|Cloud App Security|Entra ID P2|Azure Active Directory Premium P2' }
+    [pscustomobject]@{ Includer = 'F5 Security \+ Compliance|F5 Compliance'; Included = 'Information Protection|Office 365 Advanced Compliance' }
 )
 $Script:ListPrices = @(
     [pscustomobject]@{ Pattern = '^Microsoft 365 E7$'; Price = [decimal]'99.00'; Source = 'e7' }
@@ -416,7 +437,9 @@ $Script:ListPrices = @(
     [pscustomobject]@{ Pattern = '^Office 365 E1$'; Price = [decimal]'10.00'; Source = 'ms' }
     [pscustomobject]@{ Pattern = '^Office 365 E1 (EEA )?\(no Teams\)$'; Price = [decimal]'6.79'; Source = 'ms' }
     [pscustomobject]@{ Pattern = '^Microsoft 365 F3$'; Price = [decimal]'10.00'; Source = 'ms' }
+    [pscustomobject]@{ Pattern = '^Microsoft 365 F3 (EEA )?\(no Teams\)$'; Price = [decimal]'8.93'; Source = 'ms' }
     [pscustomobject]@{ Pattern = '^Microsoft 365 F1$'; Price = [decimal]'3.00'; Source = 'ms' }
+    [pscustomobject]@{ Pattern = '^Microsoft 365 F1 (EEA )?\(no Teams\)$'; Price = [decimal]'2.50'; Source = 'ms' }
     [pscustomobject]@{ Pattern = '^Microsoft 365 Business Basic$'; Price = [decimal]'7.00'; Source = 'ms' }
     [pscustomobject]@{ Pattern = '^Microsoft 365 Business Basic (EEA )?\(no Teams\)$'; Price = [decimal]'5.40'; Source = 'ms' }
     [pscustomobject]@{ Pattern = '^Microsoft 365 Business Standard$'; Price = [decimal]'14.00'; Source = 'ms' }
@@ -1018,6 +1041,10 @@ $userRows = foreach ($u in $licensed) {
     }
     if ($suite -and $suite.Family -eq 'Microsoft 365 E3' -and $has['E5 Security'] -and $has['E5 Compliance']) {
         $findings += 'E5 candidate: Microsoft 365 E3 with both E5 Security (Defender Suite) and E5 Compliance (Purview Suite)'
+    }
+    if (@($paid | Where-Object { $_.Product -match '\bF5 Security Add-on' }).Count -and
+        @($paid | Where-Object { $_.Product -match '\bF5 Compliance Add-on' }).Count) {
+        $findings += 'F5 Security + Compliance candidate: the F5 Security and F5 Compliance add-ons bought separately'
     }
     if ($overlap.Count) { $findings += "Pays twice: $($suite.Family) already includes $($overlap -join ', ')" }
     foreach ($pair in $linePairs) { $findings += "Pays twice: $pair" }

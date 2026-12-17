@@ -18,11 +18,12 @@ Microsoft:
   what is assigned and at the high-water mark, as the baseline to negotiate down from;
 - **consolidation options**: for each combination of licences, whether keeping the suite and dropping what it or
   another licence already includes (Visio Plan 1 alongside Plan 2, Power BI Pro alongside Premium Per User, Planner
-  Plan 1 alongside Project Plan 3), or moving up to Microsoft 365 E3, E5 or E7, would replace licences bought
-  separately (for example Microsoft 365 E3 + Power BI Pro to E5), and what each option costs per user and per year;
+  Plan 1 alongside Project Plan 3), or moving up a suite (Microsoft 365 F1 to F3, Business Basic to Standard or Premium, any suite to Microsoft
+  365 E3, E5 or E7), would replace licences bought separately (for example Microsoft 365 E3 + Power BI Pro to E5), and what each option costs per user and per year;
 - **bundles**: users grouped by suite and add-ons (Microsoft 365 E5 + Copilot, E3 + E5 Security + E5 Compliance, and so
   on), and who could move to a bundle: E5 + Copilot to **E7** (Microsoft 365 E7 is E5, Microsoft 365 Copilot, Entra
-  Suite and Agent 365), E3 with both E5 add-ons to **E5**;
+  Suite and Agent 365), E3 with both E5 add-ons to **E5**, F3 with the separate F5 Security and F5 Compliance add-ons to the combined
+  F5 Security + Compliance add-on;
 - **waste**: licences a user's suite already includes, users with two suites, disabled accounts and users who have not
   signed in for 90 days (optionally, Copilot licences not used in 90 days);
 - **subscriptions**: quantity, status, start and next renewal for each one, for co-terming.
@@ -98,7 +99,7 @@ The history query reads a year of the audit log and takes a few minutes on a lar
 | `Skus.csv` | The same for each SKU, with the lowest point, licences assigned and removed in the year, a check column, and the list price per user per month with its source |
 | `Monthly.csv` | One row per SKU per month (peak, end of month, lowest), for a pivot table or a chart |
 | `Bundles.csv` | Users by their exact combination of licences (suite, then every other paid licence), with how many are disabled or inactive |
-| `Consolidation.csv` | For each combination: each option (keep the suite and drop what it includes, or move to E3, E5 or E7), what it replaces, what is still needed, what it adds, users, the cost a year before and after, the change per year and per user per month, whether it is at list or your prices (`PricedAt`), and any product with no price (`PricesMissing`). Savings sort first |
+| `Consolidation.csv` | For each combination: each option (keep the suite and drop what it includes, or move up a suite), what it replaces, what is still needed, what it adds, users, the cost a year before and after, the change per year and per user per month, whether it is at list or your prices (`PricedAt`), and any product with no price (`PricesMissing`). Savings sort first |
 | `PriceList.csv` | Every paid licence held and every suite an option could move to, with its list price and source: add your prices in `YourPricePerUserMonth` and pass it back with `-PriceListCsv` |
 | `Findings.csv` | E7 and E5 candidates, licences paid for twice, two suites, disabled and inactive users, by department |
 | `Subscriptions.csv` | Each subscription with quantity, status, start, next renewal or expiry and whether it is a trial |
@@ -113,7 +114,10 @@ Consolidation compares licences, not features in use: an option replaces a licen
 licence includes that product. Microsoft 365 E5 includes Power BI Pro, Entra ID P2, Defender for Cloud Apps, the
 Intune Suite, the Defender Suite (formerly E5 Security) and the Purview Suite (formerly E5 Compliance); E7 adds
 Microsoft 365 Copilot, Entra Suite and Agent 365. Microsoft 365 E3 includes Defender for Office 365 Plan 1 and
-Intune Plan 2 from July 2026. Within a product line the higher plan includes the lower (Visio Plan 2 includes Plan 1,
+Intune Plan 2 from July 2026. Microsoft 365 F1 and F3 include Entra ID P1, Intune Plan 1 and Information Protection
+P1, and F3 adds Windows Enterprise E3. Business Premium includes Entra ID P1, Intune Plan 1, Defender for Business
+and Defender for Office 365 Plan 1, and is capped at 300 users, so check the head count before acting on a move to
+it. Within a product line the higher plan includes the lower (Visio Plan 2 includes Plan 1,
 Project Plan 5 includes Plan 3 and Planner Plan 1). A move to a suite is priced at the same *no Teams* variant as the
 user's current suite. Moving to a suite usually costs more per user than the licences it replaces; the *Adds* column
 says what the difference buys.
@@ -123,7 +127,7 @@ says what the difference buys.
 The built-in prices are US dollars per user per month on an annual commitment, checked on 2026-12-17, after
 Microsoft's July 2026 price changes. Each has its source in the `ListPriceSource` column:
 
-- **Microsoft**: the suites, Defender Suite and Purview Suite, Windows Enterprise, Microsoft 365 Apps, EMS and Entra
+- **Microsoft**: the suites (Enterprise, Business and frontline, with and without Teams), Defender Suite and Purview Suite, Windows Enterprise, Microsoft 365 Apps, EMS and Entra
   ID P1 and P2, from Microsoft's
   [2026 packaging and pricing update](https://www.microsoft.com/en-us/licensing/news/2026-m365-packaging-pricing-updates);
   E7 and Agent 365 from the [general availability announcement](https://techcommunity.microsoft.com/blog/microsoft_365blog/microsoft-365-e7-and-agent-365-are-now-generally-available/4516295);
@@ -132,9 +136,13 @@ Microsoft's July 2026 price changes. Each has its source in the `ListPriceSource
   Entra Suite and Entra ID Governance, from published price surveys. Check these against Microsoft's pages or your
   reseller before quoting them.
 
-Not built in: the Intune Suite and Defender for Cloud Apps standalone, E7 without Teams, Dynamics 365 and anything
+Not built in: Office 365 F3, the F5 Security and F5 Compliance add-ons, the Intune Suite and Defender for Cloud Apps
+standalone, E7 without Teams, Dynamics 365 and anything
 else without a stable public price. These show in `PricesMissing`; add a price in `PriceList.csv` to include them.
 List prices in other currencies, and the EEA no-Teams prices, differ: replace them in `PriceList.csv`.
+
+Education (A1, A3, A5) and government (G1, G3, G5) SKUs are counted, with their high-water marks, but have no list
+prices or consolidation options.
 
 ## What to check before relying on it
 
